@@ -20,6 +20,7 @@ fun AstroVedaTheme(
 ) {
     MaterialTheme(
         colorScheme = AstroVedaDarkColorScheme,
+        typography = AstroVedaTypography,
         content = content
     )
 }
