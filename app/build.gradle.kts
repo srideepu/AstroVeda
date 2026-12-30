@@ -45,9 +45,7 @@ android {
     }
 
     testOptions {
-        unitTests {
-            isReturnDefaultValues = true
-        }
+        unitTests.isReturnDefaultValues = true
     }
 }
 
@@ -65,7 +63,7 @@ dependencies {
 
     implementation("androidx.navigation:navigation-compose:2.8.5")
 
-    // Astronomy calculation library
+    // Offline astronomy engine
     implementation("io.github.cosinekitty:astronomy:2.1.19")
 
     testImplementation("junit:junit:4.13.2")
