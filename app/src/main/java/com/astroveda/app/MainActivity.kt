@@ -28,13 +28,11 @@ import androidx.compose.material.icons.filled.Stars
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -47,12 +45,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-
-private val Night = Color(0xFF171126)
-private val Panel = Color(0xFF251B38)
-private val Gold = Color(0xFFE7C783)
-private val Lavender = Color(0xFFC9B6F0)
-private val Muted = Color(0xFFB9AEC9)
+import com.astroveda.app.ui.theme.AstroVedaTheme
+import com.astroveda.app.ui.theme.Gold
+import com.astroveda.app.ui.theme.Muted
+import com.astroveda.app.ui.theme.Night
+import com.astroveda.app.ui.theme.Panel
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -70,17 +67,7 @@ private fun AstroVedaApp() {
         mutableStateOf<Pair<String, String>?>(null)
     }
 
-    MaterialTheme(
-        colorScheme = darkColorScheme(
-            primary = Gold,
-            secondary = Lavender,
-            background = Night,
-            surface = Panel,
-            onPrimary = Night,
-            onBackground = Color.White,
-            onSurface = Color.White
-        )
-    ) {
+    AstroVedaTheme {
         Scaffold(
             containerColor = Night,
             bottomBar = {
