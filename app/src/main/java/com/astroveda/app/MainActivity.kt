@@ -1,10 +1,10 @@
-
 package com.astroveda.app
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -104,12 +104,14 @@ private fun AstroVedaApp() {
                 selectedFeature == "Daily Horoscope" &&
                         selectedRashi == null -> {
 
-                    RashiSelectionScreen(
-                        selectedRashiId = null,
-                        onRashiSelected = { rashi ->
-                            selectedRashi = rashi
-                        }
-                    )
+                    Box(modifier = Modifier.padding(padding)) {
+                        RashiSelectionScreen(
+                            selectedRashiId = null,
+                            onRashiSelected = { rashi ->
+                                selectedRashi = rashi
+                            }
+                        )
+                    }
                 }
 
                 selectedFeature == "Daily Horoscope" &&
