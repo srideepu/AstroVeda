@@ -1,3 +1,4 @@
+
 package com.astroveda.app
 
 import android.os.Bundle
@@ -15,8 +16,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Home
@@ -35,6 +38,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -53,22 +57,30 @@ private val Muted = Color(0xFFB9AEC9)
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { AstroVedaApp() }
+        setContent {
+            AstroVedaApp()
+        }
     }
 }
 
 @Composable
 private fun AstroVedaApp() {
     var selectedTab by remember { mutableIntStateOf(0) }
-    MaterialTheme(colorScheme = darkColorScheme(
-        primary = Gold,
-        secondary = Lavender,
-        background = Night,
-        surface = Panel,
-        onPrimary = Night,
-        onBackground = Color.White,
-        onSurface = Color.White
-    )) {
+    var selectedFeature by remember {
+        mutableStateOf<Pair<String, String>?>(null)
+    }
+
+    MaterialTheme(
+        colorScheme = darkColorScheme(
+            primary = Gold,
+            secondary = Lavender,
+            background = Night,
+            surface = Panel,
+            onPrimary = Night,
+            onBackground = Color.White,
+            onSurface = Color.White
+        )
+    ) {
         Scaffold(
             containerColor = Night,
             bottomBar = {
@@ -79,44 +91,118 @@ private fun AstroVedaApp() {
                         Triple("Kundli", Icons.Filled.Stars, 2),
                         Triple("Profile", Icons.Filled.Person, 3)
                     )
+
                     items.forEach { (label, icon, index) ->
                         NavigationBarItem(
-                            selected = selectedTab == index,
-                            onClick = { selectedTab = index },
-                            icon = { Icon(icon, contentDescription = label) },
-                            label = { Text(label) }
+                            selected = selectedTab == index &&
+                                selectedFeature == null,
+                            onClick = {
+                                selectedTab = index
+                                selectedFeature = null
+                            },
+                            icon = {
+                                Icon(icon, contentDescription = label)
+                            },
+                            label = {
+                                Text(label)
+                            }
                         )
                     }
                 }
             }
         ) { padding ->
-            when (selectedTab) {
-                0 -> HomeScreen(Modifier.padding(padding))
-                1 -> FeatureScreen("Daily Panchang", "Tithi, Nakshatra, Yoga and Karana")
-                2 -> FeatureScreen("Your Kundli", "Create and explore your Vedic birth chart")
-                else -> FeatureScreen("Your Profile", "Manage your birth details and preferences")
+
+            if (selectedFeature != null) {
+                FeatureScreen(
+                    title = selectedFeature!!.first,
+                    description = selectedFeature!!.second,
+                    modifier = Modifier.padding(padding)
+                )
+            } else {
+                when (selectedTab) {
+                    0 -> HomeScreen(
+                        modifier = Modifier.padding(padding),
+                        onFeatureClick = { title, description ->
+                            selectedFeature = title to description
+                        },
+                        onPersonalizeClick = {
+                            selectedTab = 3
+                        }
+                    )
+
+                    1 -> FeatureScreen(
+                        "Daily Panchang",
+                        "Tithi, Nakshatra, Yoga and Karana",
+                        Modifier.padding(padding)
+                    )
+
+                    2 -> FeatureScreen(
+                        "Your Kundli",
+                        "Create and explore your Vedic birth chart",
+                        Modifier.padding(padding)
+                    )
+
+                    else -> FeatureScreen(
+                        "Your Profile",
+                        "Manage your birth details and preferences",
+                        Modifier.padding(padding)
+                    )
+                }
             }
         }
     }
 }
 
 @Composable
-private fun HomeScreen(modifier: Modifier = Modifier) {
+private fun HomeScreen(
+    modifier: Modifier = Modifier,
+    onFeatureClick: (String, String) -> Unit,
+    onPersonalizeClick: () -> Unit
+) {
     Column(
-        modifier = modifier.fillMaxSize().background(Night).padding(horizontal = 20.dp, vertical = 22.dp),
+        modifier = modifier
+            .fillMaxSize()
+            .background(Night)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 22.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
-                Text("NAMASTE", color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-                Text("AstroVeda", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold)
-                Text("Ancient wisdom. Modern life.", color = Muted, fontSize = 14.sp)
+                Text(
+                    "NAMASTE",
+                    color = Gold,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 2.sp
+                )
+
+                Text(
+                    "AstroVeda",
+                    color = Color.White,
+                    fontSize = 30.sp,
+                    fontWeight = FontWeight.Bold
+                )
+
+                Text(
+                    "Ancient wisdom. Modern life.",
+                    color = Muted,
+                    fontSize = 14.sp
+                )
             }
+
             Box(
-                modifier = Modifier.size(48.dp).background(Panel, CircleShape),
+                modifier = Modifier
+                    .size(48.dp)
+                    .background(Panel, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Filled.Stars, contentDescription = "AstroVeda", tint = Gold, modifier = Modifier.size(27.dp))
+                Icon(
+                    Icons.Filled.Stars,
+                    contentDescription = "AstroVeda",
+                    tint = Gold,
+                    modifier = Modifier.size(27.dp)
+                )
             }
         }
 
@@ -125,67 +211,218 @@ private fun HomeScreen(modifier: Modifier = Modifier) {
             shape = RoundedCornerShape(22.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
-            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("YOUR COSMIC DAY", color = Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-                Text("Discover what today holds", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.SemiBold)
-                Text("Your daily astrology essentials, all in one place.", color = Muted, fontSize = 14.sp)
+            Column(
+                Modifier.padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    "YOUR COSMIC DAY",
+                    color = Gold,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.5.sp
+                )
+
+                Text(
+                    "Discover what today holds",
+                    color = Color.White,
+                    fontSize = 21.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+
+                Text(
+                    "Your daily astrology essentials, all in one place.",
+                    color = Muted,
+                    fontSize = 14.sp
+                )
+
                 Spacer(Modifier.height(4.dp))
-                Text("Personalise your experience  →", color = Gold, fontWeight = FontWeight.SemiBold)
+
+                Text(
+                    "Personalise your experience  →",
+                    color = Gold,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.clickable {
+                        onPersonalizeClick()
+                    }
+                )
             }
         }
 
-        Text("Explore Astrology", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+        Text(
+            "Explore Astrology",
+            color = Color.White,
+            fontSize = 19.sp,
+            fontWeight = FontWeight.Bold
+        )
+
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            FeatureTile("Kundli", "Birth chart and planetary positions", "✧")
-            FeatureTile("Daily Horoscope", "Insights for all 12 zodiac signs", "☼")
-            FeatureTile("Panchang", "Tithi, Nakshatra and auspicious timings", "◷")
-            FeatureTile("Kundli Matching", "Traditional 36 Guna compatibility", "♡")
+            FeatureTile(
+                "Kundli",
+                "Birth chart and planetary positions",
+                "✧"
+            ) {
+                onFeatureClick(
+                    "Your Kundli",
+                    "Create and explore your Vedic birth chart"
+                )
+            }
+
+            FeatureTile(
+                "Daily Horoscope",
+                "Insights for all 12 zodiac signs",
+                "☼"
+            ) {
+                onFeatureClick(
+                    "Daily Horoscope",
+                    "Your daily zodiac predictions"
+                )
+            }
+
+            FeatureTile(
+                "Panchang",
+                "Tithi, Nakshatra and auspicious timings",
+                "◷"
+            ) {
+                onFeatureClick(
+                    "Daily Panchang",
+                    "Tithi, Nakshatra, Yoga and Karana"
+                )
+            }
+
+            FeatureTile(
+                "Kundli Matching",
+                "Traditional 36 Guna compatibility",
+                "♡"
+            ) {
+                onFeatureClick(
+                    "Kundli Matching",
+                    "Explore traditional horoscope compatibility"
+                )
+            }
         }
-        Text("AstroVeda · Version 1.0.0", color = Muted, fontSize = 11.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
+
+        Text(
+            "AstroVeda · Version 1.0.0",
+            color = Muted,
+            fontSize = 11.sp,
+            modifier = Modifier.align(Alignment.CenterHorizontally)
+        )
     }
 }
 
 @Composable
-private fun FeatureTile(title: String, subtitle: String, symbol: String) {
+private fun FeatureTile(
+    title: String,
+    subtitle: String,
+    symbol: String,
+    onClick: () -> Unit
+) {
     Card(
         colors = CardDefaults.cardColors(containerColor = Panel),
         shape = RoundedCornerShape(16.dp),
-        modifier = Modifier.fillMaxWidth().clickable { }
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
-                modifier = Modifier.size(42.dp).background(Color(0xFF38294F), RoundedCornerShape(13.dp)),
+                modifier = Modifier
+                    .size(42.dp)
+                    .background(
+                        Color(0xFF38294F),
+                        RoundedCornerShape(13.dp)
+                    ),
                 contentAlignment = Alignment.Center
             ) {
-                Text(symbol, color = Gold, fontSize = 23.sp)
+                Text(
+                    symbol,
+                    color = Gold,
+                    fontSize = 23.sp
+                )
             }
-            Column(Modifier.weight(1f).padding(start = 13.dp)) {
-                Text(title, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-                Text(subtitle, color = Muted, fontSize = 12.sp)
+
+            Column(
+                Modifier
+                    .weight(1f)
+                    .padding(start = 13.dp)
+            ) {
+                Text(
+                    title,
+                    color = Color.White,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 15.sp
+                )
+
+                Text(
+                    subtitle,
+                    color = Muted,
+                    fontSize = 12.sp
+                )
             }
-            Text("›", color = Gold, fontSize = 25.sp)
+
+            Text(
+                "›",
+                color = Gold,
+                fontSize = 25.sp
+            )
         }
     }
 }
 
 @Composable
-private fun FeatureScreen(title: String, description: String) {
-    Surface(modifier = Modifier.fillMaxSize(), color = Night) {
+private fun FeatureScreen(
+    title: String,
+    description: String,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier.fillMaxSize(),
+        color = Night
+    ) {
         Column(
-            modifier = Modifier.fillMaxSize().padding(24.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(24.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Icon(Icons.Filled.Stars, contentDescription = null, tint = Gold, modifier = Modifier.size(52.dp))
+            Icon(
+                Icons.Filled.Stars,
+                contentDescription = null,
+                tint = Gold,
+                modifier = Modifier.size(52.dp)
+            )
+
             Spacer(Modifier.height(16.dp))
-            Text(title, color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+
+            Text(
+                title,
+                color = Color.White,
+                fontSize = 25.sp,
+                fontWeight = FontWeight.Bold
+            )
+
             Spacer(Modifier.height(8.dp))
-            Text(description, color = Muted, fontSize = 14.sp)
+
+            Text(
+                description,
+                color = Muted,
+                fontSize = 14.sp
+            )
+
             Spacer(Modifier.height(18.dp))
-            Text("Coming in the next development phase", color = Gold, fontSize = 13.sp)
+
+            Text(
+                "Coming in the next development phase",
+                color = Gold,
+                fontSize = 13.sp
+            )
         }
     }
 }
