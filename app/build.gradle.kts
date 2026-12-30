@@ -60,7 +60,7 @@ dependencies {
     implementation("androidx.navigation:navigation-compose:2.8.5")
 
     // Offline astronomy engine
-    implementation("io.github.cosinekitty:astronomy:2.1.19")
+    
 
     testImplementation("junit:junit:4.13.2")
 
