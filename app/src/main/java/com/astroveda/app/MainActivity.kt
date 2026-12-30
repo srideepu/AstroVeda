@@ -1,3 +1,4 @@
+
 package com.astroveda.app
 
 import android.os.Bundle
@@ -31,6 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.astroveda.app.data.model.Rashi
+import com.astroveda.app.data.model.HoroscopeContentProvider
 import com.astroveda.app.ui.screens.HomeScreen
 import com.astroveda.app.ui.screens.HoroscopeDetailScreen
 import com.astroveda.app.ui.screens.RashiSelectionScreen
@@ -84,10 +86,7 @@ private fun AstroVedaApp() {
                                 selectedFeature = null
                             },
                             icon = {
-                                Icon(
-                                    icon,
-                                    contentDescription = label
-                                )
+                                Icon(icon, contentDescription = label)
                             },
                             label = {
                                 Text(label)
@@ -119,6 +118,9 @@ private fun AstroVedaApp() {
 
                     HoroscopeDetailScreen(
                         rashi = selectedRashi!!,
+                        horoscope = HoroscopeContentProvider.getHoroscope(
+                            selectedRashi!!.id
+                        ),
                         modifier = Modifier.padding(padding),
                         onBack = {
                             selectedRashi = null
