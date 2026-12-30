@@ -1,3 +1,4 @@
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -31,8 +32,12 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = "17"
+    kotlin {
+        compilerOptions {
+            jvmTarget.set(
+                org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+            )
+        }
     }
 
     buildFeatures {
@@ -40,7 +45,9 @@ android {
     }
 
     testOptions {
-        unitTests.isReturnDefaultValues = true
+        unitTests {
+            isReturnDefaultValues = true
+        }
     }
 }
 
@@ -58,7 +65,7 @@ dependencies {
 
     implementation("androidx.navigation:navigation-compose:2.8.5")
 
-    // Free, MIT-licensed, offline astronomy engine
+    // Astronomy calculation library
     implementation("io.github.cosinekitty:astronomy:2.1.19")
 
     testImplementation("junit:junit:4.13.2")
