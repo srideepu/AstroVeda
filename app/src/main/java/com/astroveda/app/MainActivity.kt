@@ -4,9 +4,8 @@ package com.astroveda.app
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
@@ -28,13 +27,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.text.font.FontWeight
 import com.astroveda.app.data.model.Rashi
 import com.astroveda.app.ui.screens.HomeScreen
-import com.astroveda.app.ui.screens.RashiSelectionScreen
 import com.astroveda.app.ui.screens.HoroscopeDetailScreen
+import com.astroveda.app.ui.screens.RashiSelectionScreen
 import com.astroveda.app.ui.theme.AstroVedaTheme
 import com.astroveda.app.ui.theme.Night
 import com.astroveda.app.ui.theme.Panel
@@ -42,7 +41,6 @@ import com.astroveda.app.ui.theme.Panel
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
         setContent {
             AstroVedaApp()
         }
@@ -68,9 +66,7 @@ private fun AstroVedaApp() {
             containerColor = Night,
 
             bottomBar = {
-                NavigationBar(
-                    containerColor = Panel
-                ) {
+                NavigationBar(containerColor = Panel) {
 
                     val items = listOf(
                         Triple("Home", Icons.Filled.Home, 0),
@@ -83,19 +79,16 @@ private fun AstroVedaApp() {
 
                         NavigationBarItem(
                             selected = selectedTab == index,
-
                             onClick = {
                                 selectedTab = index
                                 selectedFeature = null
                             },
-
                             icon = {
                                 Icon(
-                                    imageVector = icon,
+                                    icon,
                                     contentDescription = label
                                 )
                             },
-
                             label = {
                                 Text(label)
                             }
@@ -108,35 +101,29 @@ private fun AstroVedaApp() {
 
             when {
 
-                // RASHI SELECTION
                 selectedFeature == "Daily Horoscope" &&
                         selectedRashi == null -> {
 
-                    Box(
-                        modifier = Modifier.padding(padding)
-                    ) {
-                        RashiSelectionScreen(
-                            onRashiSelected = { rashi ->
-                                selectedRashi = rashi
-                            }
-                        )
-                    }
+                    RashiSelectionScreen(
+                        selectedRashiId = null,
+                        onRashiSelected = { rashi ->
+                            selectedRashi = rashi
+                        }
+                    )
                 }
 
-                // HOROSCOPE DETAILS
                 selectedFeature == "Daily Horoscope" &&
                         selectedRashi != null -> {
 
-                    Box(
-                        modifier = Modifier.padding(padding)
-                    ) {
-                        HoroscopeDetailScreen(
-                            rashi = selectedRashi!!
-                        )
-                    }
+                    HoroscopeDetailScreen(
+                        rashi = selectedRashi!!,
+                        modifier = Modifier.padding(padding),
+                        onBack = {
+                            selectedRashi = null
+                        }
+                    )
                 }
 
-                // OTHER HOME FEATURES
                 selectedFeature != null -> {
 
                     FeatureScreen(
@@ -146,28 +133,23 @@ private fun AstroVedaApp() {
                     )
                 }
 
-                // HOME
                 selectedTab == 0 -> {
 
                     HomeScreen(
                         modifier = Modifier.padding(padding),
-
                         onFeatureClick = { title, description ->
-
                             selectedFeature = title
 
                             if (title == "Daily Horoscope") {
                                 selectedRashi = null
                             }
                         },
-
                         onPersonalizeClick = {
                             selectedTab = 3
                         }
                     )
                 }
 
-                // PANCHANG
                 selectedTab == 1 -> {
 
                     FeatureScreen(
@@ -177,7 +159,6 @@ private fun AstroVedaApp() {
                     )
                 }
 
-                // KUNDLI
                 selectedTab == 2 -> {
 
                     FeatureScreen(
@@ -187,7 +168,6 @@ private fun AstroVedaApp() {
                     )
                 }
 
-                // PROFILE
                 else -> {
 
                     FeatureScreen(
@@ -207,39 +187,36 @@ private fun FeatureScreen(
     description: String,
     modifier: Modifier = Modifier
 ) {
-
     Surface(
         modifier = modifier,
         color = Night
     ) {
-
         Column(
             modifier = Modifier.padding(24.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-
             Icon(
-                imageVector = Icons.Filled.Stars,
+                Icons.Filled.Stars,
                 contentDescription = null,
                 tint = Color(0xFFE7C783)
             )
 
             Text(
-                text = title,
+                title,
                 color = Color.White,
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Bold
             )
 
             Text(
-                text = description,
+                description,
                 color = Color.LightGray,
                 fontSize = 14.sp
             )
 
             Text(
-                text = "Coming in the next development phase",
+                "Coming in the next development phase",
                 color = Color(0xFFE7C783),
                 fontSize = 12.sp
             )
