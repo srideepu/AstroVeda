@@ -1,3 +1,4 @@
+
 name: Build AstroVeda Android APK
 
 on:
@@ -30,7 +31,7 @@ jobs:
         run: gradle assembleDebug
 
       - name: Run unit tests
-        run: ./gradlew testDebugUnitTest
+        run: gradle testDebugUnitTest
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
