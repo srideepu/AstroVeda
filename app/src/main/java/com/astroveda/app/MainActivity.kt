@@ -4,6 +4,10 @@ package com.astroveda.app
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Home
@@ -13,6 +17,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -20,10 +25,16 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
+import com.astroveda.app.data.model.Rashi
 import com.astroveda.app.ui.screens.HomeScreen
+import com.astroveda.app.ui.screens.RashiSelectionScreen
+import com.astroveda.app.ui.screens.HoroscopeDetailScreen
 import com.astroveda.app.ui.theme.AstroVedaTheme
 import com.astroveda.app.ui.theme.Night
 import com.astroveda.app.ui.theme.Panel
@@ -31,6 +42,7 @@ import com.astroveda.app.ui.theme.Panel
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
         setContent {
             AstroVedaApp()
         }
@@ -39,16 +51,27 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun AstroVedaApp() {
+
     var selectedTab by remember { mutableIntStateOf(0) }
+
     var selectedFeature by remember {
-        mutableStateOf<Pair<String, String>?>(null)
+        mutableStateOf<String?>(null)
+    }
+
+    var selectedRashi by remember {
+        mutableStateOf<Rashi?>(null)
     }
 
     AstroVedaTheme {
+
         Scaffold(
             containerColor = Night,
+
             bottomBar = {
-                NavigationBar(containerColor = Panel) {
+                NavigationBar(
+                    containerColor = Panel
+                ) {
+
                     val items = listOf(
                         Triple("Home", Icons.Filled.Home, 0),
                         Triple("Panchang", Icons.Filled.CalendarMonth, 1),
@@ -57,16 +80,22 @@ private fun AstroVedaApp() {
                     )
 
                     items.forEach { (label, icon, index) ->
+
                         NavigationBarItem(
-                            selected = selectedTab == index &&
-                                selectedFeature == null,
+                            selected = selectedTab == index,
+
                             onClick = {
                                 selectedTab = index
                                 selectedFeature = null
                             },
+
                             icon = {
-                                Icon(icon, contentDescription = label)
+                                Icon(
+                                    imageVector = icon,
+                                    contentDescription = label
+                                )
                             },
+
                             label = {
                                 Text(label)
                             }
@@ -74,42 +103,97 @@ private fun AstroVedaApp() {
                     }
                 }
             }
+
         ) { padding ->
 
-            if (selectedFeature != null) {
-                FeatureScreen(
-                    title = selectedFeature!!.first,
-                    description = selectedFeature!!.second,
-                    modifier = Modifier.padding(padding)
-                )
-            } else {
-                when (selectedTab) {
-                    0 -> HomeScreen(
+            when {
+
+                // RASHI SELECTION
+                selectedFeature == "Daily Horoscope" &&
+                        selectedRashi == null -> {
+
+                    Box(
+                        modifier = Modifier.padding(padding)
+                    ) {
+                        RashiSelectionScreen(
+                            onRashiSelected = { rashi ->
+                                selectedRashi = rashi
+                            }
+                        )
+                    }
+                }
+
+                // HOROSCOPE DETAILS
+                selectedFeature == "Daily Horoscope" &&
+                        selectedRashi != null -> {
+
+                    Box(
+                        modifier = Modifier.padding(padding)
+                    ) {
+                        HoroscopeDetailScreen(
+                            rashi = selectedRashi!!
+                        )
+                    }
+                }
+
+                // OTHER HOME FEATURES
+                selectedFeature != null -> {
+
+                    FeatureScreen(
+                        title = selectedFeature!!,
+                        description = "Explore this AstroVeda feature.",
+                        modifier = Modifier.padding(padding)
+                    )
+                }
+
+                // HOME
+                selectedTab == 0 -> {
+
+                    HomeScreen(
                         modifier = Modifier.padding(padding),
+
                         onFeatureClick = { title, description ->
-                            selectedFeature = title to description
+
+                            selectedFeature = title
+
+                            if (title == "Daily Horoscope") {
+                                selectedRashi = null
+                            }
                         },
+
                         onPersonalizeClick = {
                             selectedTab = 3
                         }
                     )
+                }
 
-                    1 -> FeatureScreen(
-                        "Daily Panchang",
-                        "Tithi, Nakshatra, Yoga and Karana",
-                        Modifier.padding(padding)
+                // PANCHANG
+                selectedTab == 1 -> {
+
+                    FeatureScreen(
+                        title = "Daily Panchang",
+                        description = "Tithi, Nakshatra, Yoga and Karana",
+                        modifier = Modifier.padding(padding)
                     )
+                }
 
-                    2 -> FeatureScreen(
-                        "Your Kundli",
-                        "Create and explore your Vedic birth chart",
-                        Modifier.padding(padding)
+                // KUNDLI
+                selectedTab == 2 -> {
+
+                    FeatureScreen(
+                        title = "Your Kundli",
+                        description = "Create and explore your Vedic birth chart",
+                        modifier = Modifier.padding(padding)
                     )
+                }
 
-                    else -> FeatureScreen(
-                        "Your Profile",
-                        "Manage your birth details and preferences",
-                        Modifier.padding(padding)
+                // PROFILE
+                else -> {
+
+                    FeatureScreen(
+                        title = "Your Profile",
+                        description = "Manage your birth details and preferences",
+                        modifier = Modifier.padding(padding)
                     )
                 }
             }
@@ -123,34 +207,41 @@ private fun FeatureScreen(
     description: String,
     modifier: Modifier = Modifier
 ) {
-    androidx.compose.material3.Surface(
+
+    Surface(
         modifier = modifier,
         color = Night
     ) {
-        androidx.compose.foundation.layout.Column(
-            modifier = Modifier
-                .padding(24.dp),
-            verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
-            horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally
+
+        Column(
+            modifier = Modifier.padding(24.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
+
             Icon(
-                Icons.Filled.Stars,
+                imageVector = Icons.Filled.Stars,
                 contentDescription = null,
-                modifier = Modifier.padding(bottom = 16.dp)
+                tint = Color(0xFFE7C783)
             )
 
             Text(
-                title,
-                color = androidx.compose.ui.graphics.Color.White
+                text = title,
+                color = Color.White,
+                fontSize = 24.sp,
+                fontWeight = FontWeight.Bold
             )
 
             Text(
-                description,
-                color = androidx.compose.ui.graphics.Color.LightGray
+                text = description,
+                color = Color.LightGray,
+                fontSize = 14.sp
             )
 
             Text(
-                "Coming in the next development phase"
+                text = "Coming in the next development phase",
+                color = Color(0xFFE7C783),
+                fontSize = 12.sp
             )
         }
     }
