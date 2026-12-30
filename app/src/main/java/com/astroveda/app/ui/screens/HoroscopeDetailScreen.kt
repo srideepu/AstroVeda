@@ -1,6 +1,7 @@
 
 package com.astroveda.app.ui.screens
 
+import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -9,20 +10,23 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -39,9 +43,13 @@ import java.util.Locale
 @Composable
 fun HoroscopeDetailScreen(
     rashi: Rashi,
-    horoscope: DailyHoroscope? = null
+    horoscope: DailyHoroscope? = null,
+    modifier: Modifier = Modifier,
+    onBack: () -> Unit = {}
 ) {
     var dayOffset by remember { mutableIntStateOf(0) }
+
+    val context = LocalContext.current
 
     val calendar = Calendar.getInstance()
     calendar.add(Calendar.DAY_OF_YEAR, dayOffset)
@@ -59,12 +67,60 @@ fun HoroscopeDetailScreen(
     }
 
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
             .background(Night)
+            .verticalScroll(rememberScrollState())
             .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Button(
+                onClick = onBack,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(0xFF493653)
+                )
+            ) {
+                Text("← Back")
+            }
+
+            Button(
+                onClick = {
+                    val shareText = """
+                        AstroVeda - Daily Horoscope
+
+                        Rashi: ${rashi.name} (${rashi.englishName})
+                        Date: $dateText
+
+                        Explore your Vedic astrology journey with AstroVeda.
+                    """.trimIndent()
+
+                    val intent = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, shareText)
+                    }
+
+                    context.startActivity(
+                        Intent.createChooser(
+                            intent,
+                            "Share Horoscope"
+                        )
+                    )
+                },
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Gold,
+                    contentColor = Night
+                )
+            ) {
+                Text("Share")
+            }
+        }
+
         Text(
             text = "Daily Horoscope",
             color = Color.White,
@@ -130,14 +186,18 @@ fun HoroscopeDetailScreen(
                     fontWeight = FontWeight.Bold
                 )
 
+                Text(
+                    text = dayLabel,
+                    color = Gold,
+                    fontSize = 13.sp
+                )
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Button(
-                        onClick = {
-                            if (dayOffset > -1) dayOffset--
-                        },
+                        onClick = { dayOffset-- },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Color(0xFF493653)
                         )
@@ -146,9 +206,17 @@ fun HoroscopeDetailScreen(
                     }
 
                     Button(
-                        onClick = {
-                            if (dayOffset < 1) dayOffset++
-                        },
+                        onClick = { dayOffset = 0 },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Gold,
+                            contentColor = Night
+                        )
+                    ) {
+                        Text("Today")
+                    }
+
+                    Button(
+                        onClick = { dayOffset++ },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Color(0xFF493653)
                         )
@@ -156,16 +224,11 @@ fun HoroscopeDetailScreen(
                         Text("Tomorrow")
                     }
                 }
-
-                Text(
-                    text = dayLabel,
-                    color = Gold,
-                    fontSize = 13.sp
-                )
             }
         }
 
         if (horoscope == null) {
+
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
@@ -185,19 +248,21 @@ fun HoroscopeDetailScreen(
                     )
 
                     Text(
-                        "Horoscope predictions are being prepared for this Rashi.",
+                        "Horoscope predictions are being prepared for ${rashi.name}.",
                         color = Color.White,
                         fontSize = 14.sp
                     )
 
                     Text(
-                        "AstroVeda will connect verified Vedic astrology calculations and daily prediction content here.",
+                        "Verified Vedic astrology calculations and daily prediction content will appear here.",
                         color = Muted,
                         fontSize = 12.sp
                     )
                 }
             }
+
         } else {
+
             HoroscopeSection("Overall", horoscope.overview)
             HoroscopeSection("Love & Relationships", horoscope.love)
             HoroscopeSection("Career & Business", horoscope.career)
@@ -215,7 +280,11 @@ fun HoroscopeDetailScreen(
                     modifier = Modifier.padding(18.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text("Lucky Details", color = Gold, fontWeight = FontWeight.Bold)
+                    Text(
+                        "Lucky Details",
+                        color = Gold,
+                        fontWeight = FontWeight.Bold
+                    )
                     Text("Lucky Number: ${horoscope.luckyNumber}", color = Color.White)
                     Text("Lucky Colour: ${horoscope.luckyColour}", color = Color.White)
                     Text("Lucky Time: ${horoscope.luckyTime}", color = Color.White)
@@ -224,7 +293,7 @@ fun HoroscopeDetailScreen(
             }
         }
 
-        Spacer(modifier = Modifier.weight(1f))
+        Spacer(modifier = Modifier.padding(4.dp))
 
         Text(
             "AstroVeda · Vedic Astrology",
