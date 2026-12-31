@@ -24,10 +24,12 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,6 +45,7 @@ import com.astroveda.app.astrology.vedic.CompleteBirthProfileCalculator
 import com.astroveda.app.astrology.vedic.CompleteBirthProfileResult
 import com.astroveda.app.data.model.Rashi
 import com.astroveda.app.data.model.HoroscopeContentProvider
+import com.astroveda.app.data.storage.BirthProfileStorage
 import com.astroveda.app.ui.screens.HomeScreen
 import com.astroveda.app.ui.screens.HoroscopeDetailScreen
 import com.astroveda.app.ui.screens.KundliScreen
@@ -50,6 +53,10 @@ import com.astroveda.app.ui.screens.RashiSelectionScreen
 import com.astroveda.app.ui.theme.AstroVedaTheme
 import com.astroveda.app.ui.theme.Night
 import com.astroveda.app.ui.theme.Panel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -62,6 +69,9 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun AstroVedaApp() {
+
+    val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
 
     var selectedTab by remember { mutableIntStateOf(0) }
 
@@ -79,6 +89,39 @@ private fun AstroVedaApp() {
 
     var kundliError by remember {
         mutableStateOf<String?>(null)
+    }
+
+    var isLoadingSavedProfile by remember {
+        mutableStateOf(true)
+    }
+
+    var isCalculatingKundli by remember {
+        mutableStateOf(false)
+    }
+
+    // Restore the saved birth profile when the app opens.
+    LaunchedEffect(context) {
+        try {
+            val savedDetails = BirthProfileStorage
+                .getBirthDetails(context)
+                .first()
+
+            if (savedDetails != null) {
+                val restoredProfile = withContext(Dispatchers.Default) {
+                    CompleteBirthProfileCalculator.calculate(
+                        birthDetails = savedDetails,
+                        checkedUtcMillis = System.currentTimeMillis()
+                    )
+                }
+
+                birthProfile = restoredProfile
+            }
+        } catch (exception: Exception) {
+            kundliError = exception.message
+                ?: "Unable to restore your saved birth profile."
+        } finally {
+            isLoadingSavedProfile = false
+        }
     }
 
     AstroVedaTheme {
@@ -178,30 +221,60 @@ private fun AstroVedaApp() {
 
                 selectedTab == 2 -> {
 
-                    if (birthProfile != null) {
-                        KundliScreen(
-                            profile = birthProfile!!
-                        )
-                    } else {
-                        BirthDetailsEntryScreen(
-                            errorMessage = kundliError,
-                            onCalculate = { details ->
-                                try {
-                                    birthProfile =
-                                        CompleteBirthProfileCalculator.calculate(
-                                            birthDetails = details,
-                                            checkedUtcMillis =
-                                                System.currentTimeMillis()
-                                        )
-                                    kundliError = null
-                                } catch (exception: Exception) {
-                                    kundliError =
-                                        exception.message
-                                            ?: "Unable to calculate the birth chart."
-                                }
-                            },
-                            modifier = Modifier.padding(padding)
-                        )
+                    when {
+                        isLoadingSavedProfile -> {
+                            FeatureScreen(
+                                title = "Loading Your Kundli",
+                                description = "Restoring your saved birth details.",
+                                modifier = Modifier.padding(padding)
+                            )
+                        }
+
+                        birthProfile != null -> {
+                            KundliScreen(
+                                profile = birthProfile!!
+                            )
+                        }
+
+                        else -> {
+                            BirthDetailsEntryScreen(
+                                errorMessage = kundliError,
+                                isCalculating = isCalculatingKundli,
+                                onCalculate = { details ->
+
+                                    coroutineScope.launch {
+                                        isCalculatingKundli = true
+                                        kundliError = null
+
+                                        try {
+                                            val calculatedProfile =
+                                                withContext(Dispatchers.Default) {
+                                                    CompleteBirthProfileCalculator.calculate(
+                                                        birthDetails = details,
+                                                        checkedUtcMillis =
+                                                            System.currentTimeMillis()
+                                                    )
+                                                }
+
+                                            BirthProfileStorage.saveBirthDetails(
+                                                context = context,
+                                                details = details
+                                            )
+
+                                            birthProfile = calculatedProfile
+
+                                        } catch (exception: Exception) {
+                                            kundliError =
+                                                exception.message
+                                                    ?: "Unable to calculate or save your birth profile."
+                                        } finally {
+                                            isCalculatingKundli = false
+                                        }
+                                    }
+                                },
+                                modifier = Modifier.padding(padding)
+                            )
+                        }
                     }
                 }
 
@@ -221,6 +294,7 @@ private fun AstroVedaApp() {
 @Composable
 private fun BirthDetailsEntryScreen(
     errorMessage: String?,
+    isCalculating: Boolean,
     onCalculate: (BirthDetails) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -337,7 +411,8 @@ private fun BirthDetailsEntryScreen(
                     }
                 }
             },
-            enabled = !isSearching && !isLookingUpTimezone &&
+            enabled = !isSearching &&
+                !isLookingUpTimezone &&
                 place.isNotBlank(),
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -472,12 +547,17 @@ private fun BirthDetailsEntryScreen(
                         ?: "Please check your birth details."
                 }
             },
-            enabled = !isSearching && !isLookingUpTimezone,
+            enabled = !isSearching &&
+                !isLookingUpTimezone &&
+                !isCalculating,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 8.dp)
         ) {
-            Text("Calculate My Kundli")
+            Text(
+                if (isCalculating) "Calculating Kundli..."
+                else "Calculate My Kundli"
+            )
         }
     }
 }
