@@ -12,28 +12,33 @@ class NakshatraCalculatorTest {
 
     @Test
     fun containsAll27Nakshatras() {
-        assertEquals(27, NakshatraCalculator.getAllNames().size)
-        assertEquals("Ashwini", NakshatraCalculator.getAllNames().first())
-        assertEquals("Revati", NakshatraCalculator.getAllNames().last())
+        val names = NakshatraCalculator.getAllNames()
+
+        assertEquals("Should contain 27 Nakshatras", 27, names.size)
+        assertEquals("First Nakshatra", "Ashwini", names.first())
+        assertEquals("Last Nakshatra", "Revati", names.last())
     }
 
     @Test
     fun zeroDegreesIsAshwiniPadaOne() {
         val result = NakshatraCalculator.calculate(0.0)
 
-        assertEquals(1, result.number)
-        assertEquals("Ashwini", result.name)
-        assertEquals(1, result.pada)
+        assertEquals("Nakshatra number", 1, result.number)
+        assertEquals("Nakshatra name", "Ashwini", result.name)
+        assertEquals("Pada", 1, result.pada)
     }
 
     @Test
     fun padaBoundariesAreCorrect() {
         for (pada in 0..3) {
-            val result = NakshatraCalculator.calculate(
-                pada * padaSpan + 0.000001
-            )
+            val longitude = pada * padaSpan + 0.000001
+            val result = NakshatraCalculator.calculate(longitude)
 
-            assertEquals(pada + 1, result.pada)
+            assertEquals(
+                "Expected Pada ${pada + 1} at longitude $longitude, got ${result.pada}",
+                pada + 1,
+                result.pada
+            )
         }
     }
 
@@ -41,15 +46,28 @@ class NakshatraCalculatorTest {
     fun nakshatraBoundaryMovesToNextNakshatra() {
         val result = NakshatraCalculator.calculate(span)
 
-        assertEquals(2, result.number)
-        assertEquals("Bharani", result.name)
-        assertEquals(1, result.pada)
+        assertEquals(
+            "At longitude $span, expected Nakshatra 2 but got ${result.number} (${result.name})",
+            2,
+            result.number
+        )
+
+        assertEquals(
+            "Exact boundary should belong to Bharani",
+            "Bharani",
+            result.name
+        )
+
+        assertEquals(
+            "Exact boundary should start at Pada 1",
+            1,
+            result.pada
+        )
     }
 
     @Test
     fun finalLongitudeIsRevati() {
-        val result =
-            NakshatraCalculator.calculate(359.999999)
+        val result = NakshatraCalculator.calculate(359.999999)
 
         assertEquals(27, result.number)
         assertEquals("Revati", result.name)
@@ -70,6 +88,15 @@ class NakshatraCalculatorTest {
 
         assertTrue(result.percentageCompleted >= 0.0)
         assertTrue(result.percentageCompleted < 100.0)
+    }
+
+    @Test
+    fun 360DegreesReturnsAshwini() {
+        val result = NakshatraCalculator.calculate(360.0)
+
+        assertEquals(1, result.number)
+        assertEquals("Ashwini", result.name)
+        assertEquals(1, result.pada)
     }
 
     @Test(expected = IllegalArgumentException::class)
