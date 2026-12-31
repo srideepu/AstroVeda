@@ -13,27 +13,39 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.SelfImprovement
 import androidx.compose.material.icons.filled.Stars
+import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.astroveda.app.ui.theme.Gold
-import com.astroveda.app.ui.theme.Muted
 import com.astroveda.app.ui.theme.Night
-import com.astroveda.app.ui.theme.Panel
+
+private val Gold = Color(0xFFE7C783)
+private val MutedGold = Color(0xFFB99A60)
+private val CardPurple = Color(0xFF211B3D)
+private val SoftText = Color(0xFFC8C2D6)
 
 @Composable
 fun HomeScreen(
@@ -46,150 +58,317 @@ fun HomeScreen(
             .fillMaxSize()
             .background(Night)
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 22.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
+            .padding(horizontal = 20.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    "NAMASTE",
-                    color = Gold,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 2.sp
-                )
 
-                Text(
-                    "AstroVeda",
-                    color = Color.White,
-                    fontSize = 30.sp,
-                    fontWeight = FontWeight.Bold
-                )
+        Spacer(modifier = Modifier.height(22.dp))
 
-                Text(
-                    "Ancient wisdom. Modern life.",
-                    color = Muted,
-                    fontSize = 14.sp
-                )
-            }
-
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .background(Panel, CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    Icons.Filled.Stars,
-                    contentDescription = "AstroVeda",
-                    tint = Gold,
-                    modifier = Modifier.size(27.dp)
-                )
-            }
-        }
-
-        Card(
-            colors = CardDefaults.cardColors(containerColor = Panel),
-            shape = RoundedCornerShape(22.dp),
-            modifier = Modifier.fillMaxWidth()
+        // App header
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Column(
-                Modifier.padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                modifier = Modifier.weight(1f)
             ) {
                 Text(
-                    "YOUR COSMIC DAY",
+                    text = "ASTROVEDA",
                     color = Gold,
-                    fontSize = 11.sp,
+                    fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.5.sp
+                    letterSpacing = 3.sp
                 )
 
+                Spacer(modifier = Modifier.height(5.dp))
+
                 Text(
-                    "Discover what today holds",
-                    color = Color.White,
-                    fontSize = 21.sp,
-                    fontWeight = FontWeight.SemiBold
+                    text = "Your cosmic journey",
+                    color = SoftText,
+                    fontSize = 12.sp
                 )
+            }
 
-                Text(
-                    "Your daily astrology essentials, all in one place.",
-                    color = Muted,
-                    fontSize = 14.sp
-                )
+            Surface(
+                modifier = Modifier
+                    .size(46.dp)
+                    .clickable { onPersonalizeClick() },
+                shape = CircleShape,
+                color = CardPurple
+            ) {
+                Box(
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Person,
+                        contentDescription = "Profile",
+                        tint = Gold,
+                        modifier = Modifier.size(23.dp)
+                    )
+                }
+            }
+        }
 
-                Spacer(Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(28.dp))
 
-                Text(
-                    "Personalise your experience  →",
-                    color = Gold,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.clickable {
-                        onPersonalizeClick()
+        // Welcome section
+        Text(
+            text = "Namaste 🙏",
+            color = Color.White,
+            fontSize = 27.sp,
+            fontWeight = FontWeight.Bold
+        )
+
+        Spacer(modifier = Modifier.height(6.dp))
+
+        Text(
+            text = "Discover what the stars have in store for you.",
+            color = SoftText,
+            fontSize = 14.sp
+        )
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        // Main horoscope card
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable {
+                    onFeatureClick(
+                        "Daily Horoscope",
+                        "Your daily Vedic horoscope based on your Moon sign."
+                    )
+                },
+            shape = RoundedCornerShape(24.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = CardPurple
+            )
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(
+                        Brush.linearGradient(
+                            colors = listOf(
+                                Color(0xFF49346C),
+                                Color(0xFF241C43),
+                                Color(0xFF17152D)
+                            )
+                        )
+                    )
+                    .padding(22.dp)
+            ) {
+                Column {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            Icons.Filled.Stars,
+                            contentDescription = null,
+                            tint = Gold,
+                            modifier = Modifier.size(20.dp)
+                        )
+
+                        Spacer(modifier = Modifier.width(8.dp))
+
+                        Text(
+                            text = "YOUR DAILY GUIDANCE",
+                            color = Gold,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.5.sp
+                        )
                     }
+
+                    Spacer(modifier = Modifier.height(18.dp))
+
+                    Text(
+                        text = "The universe\nhas a message for you.",
+                        color = Color.White,
+                        fontSize = 25.sp,
+                        lineHeight = 32.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    Text(
+                        text = "Explore your daily horoscope through the wisdom of Vedic astrology.",
+                        color = Color(0xFFD5CDE3),
+                        fontSize = 13.sp,
+                        lineHeight = 20.sp
+                    )
+
+                    Spacer(modifier = Modifier.height(22.dp))
+
+                    Surface(
+                        shape = RoundedCornerShape(30.dp),
+                        color = Gold
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(
+                                horizontal = 18.dp,
+                                vertical = 11.dp
+                            ),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Read Horoscope",
+                                color = Color(0xFF21172F),
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+
+                            Spacer(modifier = Modifier.width(8.dp))
+
+                            Icon(
+                                Icons.Filled.ChevronRight,
+                                contentDescription = null,
+                                tint = Color(0xFF21172F),
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                }
+
+                Icon(
+                    imageVector = Icons.Filled.Stars,
+                    contentDescription = null,
+                    tint = Color(0x33E7C783),
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .size(65.dp)
                 )
             }
         }
 
+        Spacer(modifier = Modifier.height(30.dp))
+
+        // Quick access section
         Text(
-            "Explore Astrology",
+            text = "Explore Astrology",
             color = Color.White,
             fontSize = 19.sp,
             fontWeight = FontWeight.Bold
         )
 
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            FeatureTile(
-                "Kundli",
-                "Birth chart and planetary positions",
-                "✧"
-            ) {
+        Spacer(modifier = Modifier.height(5.dp))
+
+        Text(
+            text = "Ancient wisdom, made personal.",
+            color = SoftText,
+            fontSize = 12.sp
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        FeatureTile(
+            title = "Birth Kundli",
+            subtitle = "Your planetary positions and birth chart",
+            icon = Icons.Filled.Stars,
+            onClick = {
                 onFeatureClick(
-                    "Your Kundli",
-                    "Create and explore your Vedic birth chart"
+                    "Birth Kundli",
+                    "Explore your Vedic birth chart."
                 )
             }
+        )
 
-            FeatureTile(
-                "Daily Horoscope",
-                "Insights for all 12 zodiac signs",
-                "☼"
-            ) {
-                onFeatureClick(
-                    "Daily Horoscope",
-                    "Your daily zodiac predictions"
-                )
-            }
+        Spacer(modifier = Modifier.height(12.dp))
 
-            FeatureTile(
-                "Panchang",
-                "Tithi, Nakshatra and auspicious timings",
-                "◷"
-            ) {
+        FeatureTile(
+            title = "Daily Panchang",
+            subtitle = "Tithi, Nakshatra, Yoga and auspicious timings",
+            icon = Icons.Filled.CalendarMonth,
+            onClick = {
                 onFeatureClick(
                     "Daily Panchang",
-                    "Tithi, Nakshatra, Yoga and Karana"
+                    "Explore today's Vedic Panchang."
                 )
             }
+        )
 
-            FeatureTile(
-                "Kundli Matching",
-                "Traditional 36 Guna compatibility",
-                "♡"
-            ) {
+        Spacer(modifier = Modifier.height(12.dp))
+
+        FeatureTile(
+            title = "Nakshatra",
+            subtitle = "Discover the meaning of your birth star",
+            icon = Icons.Filled.Stars,
+            onClick = {
                 onFeatureClick(
-                    "Kundli Matching",
-                    "Explore traditional horoscope compatibility"
+                    "Nakshatra",
+                    "Discover your birth Nakshatra."
                 )
+            }
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        FeatureTile(
+            title = "Vedic Remedies",
+            subtitle = "Explore traditional astrological guidance",
+            icon = Icons.Filled.SelfImprovement,
+            onClick = {
+                onFeatureClick(
+                    "Vedic Remedies",
+                    "Explore traditional Vedic remedies."
+                )
+            }
+        )
+
+        Spacer(modifier = Modifier.height(28.dp))
+
+        // Daily inspiration
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = Color(0xFF19162E)
+            )
+        ) {
+            Row(
+                modifier = Modifier.padding(18.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    Icons.Filled.WbSunny,
+                    contentDescription = null,
+                    tint = Gold,
+                    modifier = Modifier.size(30.dp)
+                )
+
+                Spacer(modifier = Modifier.width(14.dp))
+
+                Column {
+                    Text(
+                        text = "Wisdom of the Day",
+                        color = Gold,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+
+                    Spacer(modifier = Modifier.height(5.dp))
+
+                    Text(
+                        text = "Every new day is an opportunity to grow in wisdom and awareness.",
+                        color = SoftText,
+                        fontSize = 12.sp,
+                        lineHeight = 18.sp
+                    )
+                }
             }
         }
 
+        Spacer(modifier = Modifier.height(26.dp))
+
         Text(
-            "AstroVeda · Version 1.0.0",
-            color = Muted,
-            fontSize = 11.sp,
+            text = "ASTROVEDA  •  VEDIC ASTROLOGY",
+            color = MutedGold,
+            fontSize = 10.sp,
+            letterSpacing = 1.2.sp,
             modifier = Modifier.align(Alignment.CenterHorizontally)
         )
+
+        Spacer(modifier = Modifier.height(18.dp))
     }
 }
 
@@ -197,61 +376,68 @@ fun HomeScreen(
 private fun FeatureTile(
     title: String,
     subtitle: String,
-    symbol: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
     onClick: () -> Unit
 ) {
     Card(
-        colors = CardDefaults.cardColors(containerColor = Panel),
-        shape = RoundedCornerShape(16.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable { onClick() },
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = CardPurple
+        )
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .padding(17.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .size(42.dp)
-                    .background(
-                        Color(0xFF38294F),
-                        RoundedCornerShape(13.dp)
-                    ),
-                contentAlignment = Alignment.Center
+            Surface(
+                modifier = Modifier.size(46.dp),
+                shape = RoundedCornerShape(14.dp),
+                color = Color(0xFF382C56)
             ) {
-                Text(
-                    symbol,
-                    color = Gold,
-                    fontSize = 23.sp
-                )
+                Box(
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = Gold,
+                        modifier = Modifier.size(23.dp)
+                    )
+                }
             }
+
+            Spacer(modifier = Modifier.width(14.dp))
 
             Column(
-                Modifier
-                    .weight(1f)
-                    .padding(start = 13.dp)
+                modifier = Modifier.weight(1f)
             ) {
                 Text(
-                    title,
+                    text = title,
                     color = Color.White,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 15.sp
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold
                 )
 
+                Spacer(modifier = Modifier.height(4.dp))
+
                 Text(
-                    subtitle,
-                    color = Muted,
-                    fontSize = 12.sp
+                    text = subtitle,
+                    color = SoftText,
+                    fontSize = 11.sp,
+                    lineHeight = 16.sp
                 )
             }
 
-            Text(
-                "›",
-                color = Gold,
-                fontSize = 25.sp
+            Icon(
+                imageVector = Icons.Filled.KeyboardArrowRight,
+                contentDescription = "Open $title",
+                tint = Gold,
+                modifier = Modifier.size(24.dp)
             )
         }
     }
