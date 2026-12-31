@@ -52,20 +52,18 @@ object NakshatraCalculator {
             "Moon longitude must be a valid number"
         }
 
-        val longitude =
-            normalize(siderealMoonLongitude)
+        val longitude = normalize(siderealMoonLongitude)
 
-        val index =
-            (longitude / NAKSHATRA_SPAN).toInt().coerceIn(0, 26)
+        val index = (longitude / NAKSHATRA_SPAN)
+            .toInt()
+            .coerceIn(0, 26)
 
-        val start =
-            index * NAKSHATRA_SPAN
+        val start = index * NAKSHATRA_SPAN
+        val within = longitude - start
 
-        val within =
-            longitude - start
-
-        val pada =
-            (within / PADA_SPAN).toInt().coerceIn(0, 3) + 1
+        val pada = (within / PADA_SPAN)
+            .toInt()
+            .coerceIn(0, 3) + 1
 
         return NakshatraResult(
             number = index + 1,
@@ -74,14 +72,19 @@ object NakshatraCalculator {
             startLongitude = start,
             endLongitude = start + NAKSHATRA_SPAN,
             longitudeWithinNakshatra = within,
-            percentageCompleted =
-                (within / NAKSHATRA_SPAN) * 100.0
+            percentageCompleted = (within / NAKSHATRA_SPAN) * 100.0
         )
     }
 
     fun getAllNames(): List<String> = names.toList()
 
     private fun normalize(angle: Double): Double {
-        return ((angle % 360.0) + 360.0) % 360.0
+        val remainder = angle % 360.0
+
+        return if (remainder < 0.0) {
+            remainder + 360.0
+        } else {
+            remainder
+        }
     }
 }
