@@ -1,17 +1,31 @@
+
 package com.astroveda.app.ui.theme
 
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 
-private val AstroVedaDarkColorScheme = darkColorScheme(
+private val AstroVedaLightColorScheme = lightColorScheme(
     primary = Gold,
-    secondary = Lavender,
-    background = Night,
-    surface = Panel,
-    onPrimary = Night,
-    onBackground = White,
-    onSurface = White
+    onPrimary = Color.White,
+
+    secondary = DeepPurple,
+    onSecondary = Color.White,
+
+    tertiary = ChampagneGold,
+    onTertiary = WarmBrown,
+
+    background = Ivory,
+    onBackground = WarmBrown,
+
+    surface = CardWhite,
+    onSurface = WarmBrown,
+
+    surfaceVariant = PaleGold,
+    onSurfaceVariant = SecondaryText,
+
+    outline = SoftBorder
 )
 
 @Composable
@@ -19,7 +33,7 @@ fun AstroVedaTheme(
     content: @Composable () -> Unit
 ) {
     MaterialTheme(
-        colorScheme = AstroVedaDarkColorScheme,
+        colorScheme = AstroVedaLightColorScheme,
         typography = AstroVedaTypography,
         content = content
     )
