@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.astroveda.app.astrology.vedic.BirthDetails
 import com.astroveda.app.astrology.vedic.BirthplaceLookup
+import com.astroveda.app.astrology.vedic.TimeZoneLookup
 import com.astroveda.app.astrology.vedic.CompleteBirthProfileCalculator
 import com.astroveda.app.astrology.vedic.CompleteBirthProfileResult
 import com.astroveda.app.data.model.Rashi
@@ -237,7 +238,9 @@ private fun BirthDetailsEntryScreen(
     var timeZone by remember { mutableStateOf("Asia/Kolkata") }
 
     var lookupError by remember { mutableStateOf<String?>(null) }
+    var timezoneError by remember { mutableStateOf<String?>(null) }
     var isSearching by remember { mutableStateOf(false) }
+    var isLookingUpTimezone by remember { mutableStateOf(false) }
     var formError by remember { mutableStateOf<String?>(null) }
 
     Column(
@@ -281,6 +284,7 @@ private fun BirthDetailsEntryScreen(
                 latitude = ""
                 longitude = ""
                 lookupError = null
+                timezoneError = null
             },
             label = { Text("Search city or birthplace") },
             singleLine = true,
@@ -291,18 +295,40 @@ private fun BirthDetailsEntryScreen(
             onClick = {
                 isSearching = true
                 lookupError = null
+                timezoneError = null
 
                 BirthplaceLookup.search(
                     context = context,
                     query = place
                 ) { result ->
+
                     isSearching = false
 
                     result.onSuccess { location ->
                         place = location.placeName
                         latitude = location.latitude.toString()
                         longitude = location.longitude.toString()
-                        lookupError = null
+
+                        isLookingUpTimezone = true
+
+                        TimeZoneLookup.lookup(
+                            latitude = location.latitude,
+                            longitude = location.longitude
+                        ) { timezoneResult ->
+
+                            isLookingUpTimezone = false
+
+                            timezoneResult.onSuccess { detectedTimezone ->
+                                timeZone = detectedTimezone
+                                timezoneError = null
+                            }
+
+                            timezoneResult.onFailure { exception ->
+                                timezoneError =
+                                    exception.message
+                                        ?: "Timezone detection failed. Please check it manually."
+                            }
+                        }
                     }
 
                     result.onFailure { exception ->
@@ -311,7 +337,8 @@ private fun BirthDetailsEntryScreen(
                     }
                 }
             },
-            enabled = !isSearching && place.isNotBlank(),
+            enabled = !isSearching && !isLookingUpTimezone &&
+                place.isNotBlank(),
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(
@@ -342,21 +369,47 @@ private fun BirthDetailsEntryScreen(
 
         if (latitude.isNotBlank() && longitude.isNotBlank()) {
             Text(
-                text = "Coordinates found successfully.",
+                text = "Birthplace coordinates found.",
                 color = Color(0xFF81C784),
                 fontSize = 12.sp
             )
         }
 
-        BirthInput(
-            "Time zone",
-            timeZone,
-            { timeZone = it }
+        Text(
+            text = "Time zone",
+            color = Color(0xFFE7C783),
+            fontSize = 16.sp,
+            fontWeight = FontWeight.SemiBold
         )
 
+        BirthInput(
+            "Time zone (e.g. Asia/Kolkata)",
+            timeZone,
+            {
+                timeZone = it
+                timezoneError = null
+            }
+        )
+
+        if (isLookingUpTimezone) {
+            Text(
+                text = "Detecting timezone...",
+                color = Color(0xFFE7C783),
+                fontSize = 12.sp
+            )
+        }
+
+        if (timezoneError != null) {
+            Text(
+                text = timezoneError!!,
+                color = Color(0xFFFF8A80),
+                fontSize = 12.sp
+            )
+        }
+
         Text(
-            text = "Check the birth time and birthplace carefully. " +
-                "Coordinates are used to calculate your Ascendant.",
+            text = "Please verify the birth time, coordinates and timezone. " +
+                "These details affect the Ascendant and birth chart.",
             color = Color(0xFFE7C783),
             fontSize = 12.sp
         )
@@ -419,6 +472,7 @@ private fun BirthDetailsEntryScreen(
                         ?: "Please check your birth details."
                 }
             },
+            enabled = !isSearching && !isLookingUpTimezone,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 8.dp)
