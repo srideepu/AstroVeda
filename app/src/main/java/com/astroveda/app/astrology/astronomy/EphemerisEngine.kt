@@ -8,11 +8,13 @@ import io.github.cosinekitty.astronomy.eclipticGeoMoon
 import io.github.cosinekitty.astronomy.equatorialToEcliptic
 import io.github.cosinekitty.astronomy.geoVector
 import io.github.cosinekitty.astronomy.sunPosition
+import com.astroveda.app.astrology.vedic.SiderealLongitudeConverter
 
 data class PlanetPosition(
     val name: String,
     val tropicalLongitude: Double,
-    val eclipticLatitude: Double
+    val eclipticLatitude: Double,
+    val siderealLongitude: Double
 )
 
 object EphemerisEngine {
@@ -21,31 +23,53 @@ object EphemerisEngine {
 
         val time = Time.fromMillisecondsSince1970(utcMillis)
 
+        // Astronomy Engine stores TT as days since J2000.
+        val julianDayTt = 2451545.0 + time.tt
+
         val positions = mutableListOf<PlanetPosition>()
 
-        // Sun
+        fun addPosition(
+            name: String,
+            tropicalLongitude: Double,
+            latitude: Double
+        ) {
+            val normalizedLongitude = normalize(tropicalLongitude)
+
+            val sidereal = SiderealLongitudeConverter.convert(
+                tropicalLongitudeDegrees = normalizedLongitude,
+                julianDayTt = julianDayTt
+            )
+
+            positions.add(
+                PlanetPosition(
+                    name = name,
+                    tropicalLongitude = normalizedLongitude,
+                    eclipticLatitude = latitude,
+                    siderealLongitude = sidereal.siderealLongitudeDegrees
+                )
+            )
+        }
+
+        // Sun: true ecliptic of date.
         val sun = sunPosition(time)
 
-        positions.add(
-            PlanetPosition(
-                name = "Sun",
-                tropicalLongitude = normalize(sun.elon),
-                eclipticLatitude = sun.elat
-            )
+        addPosition(
+            name = "Sun",
+            tropicalLongitude = sun.elon,
+            latitude = sun.elat
         )
 
-        // Moon
+        // Moon: true ecliptic of date.
         val moon = eclipticGeoMoon(time)
 
-        positions.add(
-            PlanetPosition(
-                name = "Moon",
-                tropicalLongitude = normalize(moon.lon),
-                eclipticLatitude = moon.lat
-            )
+        addPosition(
+            name = "Moon",
+            tropicalLongitude = moon.lon,
+            latitude = moon.lat
         )
 
-        // Planets
+        // Planets: convert J2000 equatorial vectors to
+        // true ecliptic coordinates of date.
         val planets = listOf(
             Body.Mercury to "Mercury",
             Body.Venus to "Venus",
@@ -67,12 +91,10 @@ object EphemerisEngine {
 
             val ecliptic = equatorialToEcliptic(vector)
 
-            positions.add(
-                PlanetPosition(
-                    name = name,
-                    tropicalLongitude = normalize(ecliptic.elon),
-                    eclipticLatitude = ecliptic.elat
-                )
+            addPosition(
+                name = name,
+                tropicalLongitude = ecliptic.elon,
+                latitude = ecliptic.elat
             )
         }
 
