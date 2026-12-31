@@ -7,15 +7,20 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Stars
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -31,10 +36,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.astroveda.app.astrology.vedic.BirthDetails
+import com.astroveda.app.astrology.vedic.CompleteBirthProfileCalculator
+import com.astroveda.app.astrology.vedic.CompleteBirthProfileResult
 import com.astroveda.app.data.model.Rashi
 import com.astroveda.app.data.model.HoroscopeContentProvider
 import com.astroveda.app.ui.screens.HomeScreen
 import com.astroveda.app.ui.screens.HoroscopeDetailScreen
+import com.astroveda.app.ui.screens.KundliScreen
 import com.astroveda.app.ui.screens.RashiSelectionScreen
 import com.astroveda.app.ui.theme.AstroVedaTheme
 import com.astroveda.app.ui.theme.Night
@@ -60,6 +69,14 @@ private fun AstroVedaApp() {
 
     var selectedRashi by remember {
         mutableStateOf<Rashi?>(null)
+    }
+
+    var birthProfile by remember {
+        mutableStateOf<CompleteBirthProfileResult?>(null)
+    }
+
+    var kundliError by remember {
+        mutableStateOf<String?>(null)
     }
 
     AstroVedaTheme {
@@ -165,11 +182,31 @@ private fun AstroVedaApp() {
 
                 selectedTab == 2 -> {
 
-                    FeatureScreen(
-                        title = "Your Kundli",
-                        description = "Create and explore your Vedic birth chart",
-                        modifier = Modifier.padding(padding)
-                    )
+                    if (birthProfile != null) {
+                        KundliScreen(
+                            profile = birthProfile!!
+                        )
+                    } else {
+                        BirthDetailsEntryScreen(
+                            errorMessage = kundliError,
+                            onCalculate = { details ->
+                                try {
+                                    birthProfile =
+                                        CompleteBirthProfileCalculator.calculate(
+                                            birthDetails = details,
+                                            checkedUtcMillis =
+                                                System.currentTimeMillis()
+                                        )
+                                    kundliError = null
+                                } catch (exception: Exception) {
+                                    kundliError =
+                                        exception.message
+                                            ?: "Unable to calculate the birth chart."
+                                }
+                            },
+                            modifier = Modifier.padding(padding)
+                        )
+                    }
                 }
 
                 else -> {
@@ -183,6 +220,141 @@ private fun AstroVedaApp() {
             }
         }
     }
+}
+
+@Composable
+private fun BirthDetailsEntryScreen(
+    errorMessage: String?,
+    onCalculate: (BirthDetails) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var name by remember { mutableStateOf("") }
+    var day by remember { mutableStateOf("") }
+    var month by remember { mutableStateOf("") }
+    var year by remember { mutableStateOf("") }
+    var hour by remember { mutableStateOf("") }
+    var minute by remember { mutableStateOf("") }
+    var place by remember { mutableStateOf("") }
+    var latitude by remember { mutableStateOf("") }
+    var longitude by remember { mutableStateOf("") }
+    var timeZone by remember { mutableStateOf("Asia/Kolkata") }
+    var formError by remember { mutableStateOf<String?>(null) }
+
+    Column(
+        modifier = modifier
+            .verticalScroll(rememberScrollState())
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Text(
+            text = "Create Your Kundli",
+            color = Color.White,
+            fontSize = 24.sp,
+            fontWeight = FontWeight.Bold
+        )
+
+        Text(
+            text = "Enter accurate birth details to calculate your Vedic birth chart.",
+            color = Color.LightGray,
+            fontSize = 14.sp
+        )
+
+        BirthInput("Name", name, { name = it })
+        BirthInput("Birth day (1–31)", day, { day = it })
+        BirthInput("Birth month (1–12)", month, { month = it })
+        BirthInput("Birth year (e.g. 1990)", year, { year = it })
+        BirthInput("Birth hour (0–23)", hour, { hour = it })
+        BirthInput("Birth minute (0–59)", minute, { minute = it })
+        BirthInput("Birthplace / city", place, { place = it })
+        BirthInput("Latitude (decimal degrees)", latitude, { latitude = it })
+        BirthInput("Longitude (decimal degrees)", longitude, { longitude = it })
+        BirthInput("Time zone", timeZone, { timeZone = it })
+
+        Text(
+            text = "Enter the latitude and longitude of your birthplace. " +
+                    "For Mysuru, use the coordinates of your actual birth location.",
+            color = Color(0xFFE7C783),
+            fontSize = 12.sp
+        )
+
+        if (formError != null || errorMessage != null) {
+            Text(
+                text = formError ?: errorMessage.orEmpty(),
+                color = Color(0xFFFF8A80),
+                fontSize = 13.sp
+            )
+        }
+
+        Button(
+            onClick = {
+                formError = null
+
+                val parsedDay = day.toIntOrNull()
+                val parsedMonth = month.toIntOrNull()
+                val parsedYear = year.toIntOrNull()
+                val parsedHour = hour.toIntOrNull()
+                val parsedMinute = minute.toIntOrNull()
+                val parsedLatitude = latitude.toDoubleOrNull()
+                val parsedLongitude = longitude.toDoubleOrNull()
+
+                if (
+                    name.isBlank() ||
+                    place.isBlank() ||
+                    parsedDay == null ||
+                    parsedMonth == null ||
+                    parsedYear == null ||
+                    parsedHour == null ||
+                    parsedMinute == null ||
+                    parsedLatitude == null ||
+                    parsedLongitude == null
+                ) {
+                    formError = "Please enter all birth details correctly."
+                    return@Button
+                }
+
+                try {
+                    val details = BirthDetails(
+                        name = name.trim(),
+                        birthDay = parsedDay,
+                        birthMonth = parsedMonth,
+                        birthYear = parsedYear,
+                        birthHour = parsedHour,
+                        birthMinute = parsedMinute,
+                        placeName = place.trim(),
+                        latitude = parsedLatitude,
+                        longitude = parsedLongitude,
+                        timeZoneId = timeZone.trim()
+                    )
+
+                    details.toUtcMillis()
+                    onCalculate(details)
+                } catch (exception: Exception) {
+                    formError = exception.message
+                        ?: "Please check your birth details."
+                }
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp)
+        ) {
+            Text("Calculate My Kundli")
+        }
+    }
+}
+
+@Composable
+private fun BirthInput(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        label = { Text(label) },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth()
+    )
 }
 
 @Composable
