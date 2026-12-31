@@ -2,6 +2,7 @@
 package com.astroveda.app.ui.screens
 
 import android.content.Intent
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -32,10 +33,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.astroveda.app.data.model.DailyHoroscope
 import com.astroveda.app.data.model.Rashi
-import com.astroveda.app.ui.theme.Gold
+import com.astroveda.app.ui.theme.DeepOrange
+import com.astroveda.app.ui.theme.Hairline
+import com.astroveda.app.ui.theme.Ink
 import com.astroveda.app.ui.theme.Muted
-import com.astroveda.app.ui.theme.Night
-import com.astroveda.app.ui.theme.Panel
+import com.astroveda.app.ui.theme.Sunrise
+import com.astroveda.app.ui.theme.Tint
+import com.astroveda.app.ui.theme.White
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -48,7 +52,6 @@ fun HoroscopeDetailScreen(
     onBack: () -> Unit = {}
 ) {
     var dayOffset by remember { mutableIntStateOf(0) }
-
     val context = LocalContext.current
 
     val calendar = Calendar.getInstance()
@@ -69,12 +72,11 @@ fun HoroscopeDetailScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(Night)
+            .background(White)
             .verticalScroll(rememberScrollState())
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -83,7 +85,8 @@ fun HoroscopeDetailScreen(
             Button(
                 onClick = onBack,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF493653)
+                    containerColor = Ink,
+                    contentColor = White
                 )
             ) {
                 Text("← Back")
@@ -106,15 +109,12 @@ fun HoroscopeDetailScreen(
                     }
 
                     context.startActivity(
-                        Intent.createChooser(
-                            intent,
-                            "Share Horoscope"
-                        )
+                        Intent.createChooser(intent, "Share Horoscope")
                     )
                 },
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = Gold,
-                    contentColor = Night
+                    containerColor = Sunrise,
+                    contentColor = Ink
                 )
             ) {
                 Text("Share")
@@ -123,73 +123,77 @@ fun HoroscopeDetailScreen(
 
         Text(
             text = "Daily Horoscope",
-            color = Color.White,
-            fontSize = 26.sp,
+            color = Ink,
+            fontSize = 28.sp,
             fontWeight = FontWeight.Bold
         )
 
+        // Selected Rashi
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
+            shape = RoundedCornerShape(20.dp),
             colors = CardDefaults.cardColors(
-                containerColor = Panel
+                containerColor = Tint
             )
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(18.dp),
+                    .padding(20.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Text(
                     text = rashi.symbol,
-                    color = Gold,
+                    color = DeepOrange,
                     fontSize = 48.sp
                 )
 
                 Column {
                     Text(
                         text = rashi.name,
-                        color = Gold,
-                        fontSize = 22.sp,
+                        color = Ink,
+                        fontSize = 23.sp,
                         fontWeight = FontWeight.Bold
                     )
 
                     Text(
                         text = "${rashi.englishName} · Vedic Moon Sign",
                         color = Muted,
-                        fontSize = 12.sp
+                        fontSize = 13.sp
                     )
                 }
             }
         }
 
+        // Date navigation
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(18.dp),
             colors = CardDefaults.cardColors(
-                containerColor = Panel
-            )
+                containerColor = White
+            ),
+            border = BorderStroke(1.dp, Hairline)
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(14.dp),
+                    .padding(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
                     text = dateText,
-                    color = Color.White,
-                    fontSize = 15.sp,
+                    color = Ink,
+                    fontSize = 16.sp,
                     fontWeight = FontWeight.Bold
                 )
 
                 Text(
                     text = dayLabel,
-                    color = Gold,
-                    fontSize = 13.sp
+                    color = DeepOrange,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold
                 )
 
                 Row(
@@ -199,7 +203,8 @@ fun HoroscopeDetailScreen(
                     Button(
                         onClick = { dayOffset-- },
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF493653)
+                            containerColor = Tint,
+                            contentColor = DeepOrange
                         )
                     ) {
                         Text("Yesterday")
@@ -208,8 +213,8 @@ fun HoroscopeDetailScreen(
                     Button(
                         onClick = { dayOffset = 0 },
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = Gold,
-                            contentColor = Night
+                            containerColor = Sunrise,
+                            contentColor = Ink
                         )
                     ) {
                         Text("Today")
@@ -218,7 +223,8 @@ fun HoroscopeDetailScreen(
                     Button(
                         onClick = { dayOffset++ },
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF493653)
+                            containerColor = Tint,
+                            contentColor = DeepOrange
                         )
                     ) {
                         Text("Tomorrow")
@@ -228,41 +234,33 @@ fun HoroscopeDetailScreen(
         }
 
         if (horoscope == null) {
-
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(18.dp),
                 colors = CardDefaults.cardColors(
-                    containerColor = Panel
-                )
+                    containerColor = White
+                ),
+                border = BorderStroke(1.dp, Hairline)
             ) {
                 Column(
                     modifier = Modifier.padding(20.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Text(
-                        "Your daily prediction",
-                        color = Gold,
+                        text = "Your daily prediction",
+                        color = DeepOrange,
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold
                     )
 
                     Text(
-                        "Horoscope predictions are being prepared for ${rashi.name}.",
-                        color = Color.White,
+                        text = "Horoscope predictions are being prepared for ${rashi.name}.",
+                        color = Ink,
                         fontSize = 14.sp
-                    )
-
-                    Text(
-                        "Verified Vedic astrology calculations and daily prediction content will appear here.",
-                        color = Muted,
-                        fontSize = 12.sp
                     )
                 }
             }
-
         } else {
-
             HoroscopeSection("Overall", horoscope.overview)
             HoroscopeSection("Love & Relationships", horoscope.love)
             HoroscopeSection("Career & Business", horoscope.career)
@@ -272,23 +270,38 @@ fun HoroscopeDetailScreen(
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
                 colors = CardDefaults.cardColors(
-                    containerColor = Panel
+                    containerColor = Tint
                 )
             ) {
                 Column(
                     modifier = Modifier.padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(9.dp)
                 ) {
                     Text(
-                        "Lucky Details",
-                        color = Gold,
-                        fontWeight = FontWeight.Bold
+                        text = "Lucky Details",
+                        color = DeepOrange,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 18.sp
                     )
-                    Text("Lucky Number: ${horoscope.luckyNumber}", color = Color.White)
-                    Text("Lucky Colour: ${horoscope.luckyColour}", color = Color.White)
-                    Text("Lucky Time: ${horoscope.luckyTime}", color = Color.White)
-                    Text("Rating: ${horoscope.rating}/5", color = Color.White)
+
+                    Text(
+                        "Lucky Number: ${horoscope.luckyNumber}",
+                        color = Ink
+                    )
+                    Text(
+                        "Lucky Colour: ${horoscope.luckyColour}",
+                        color = Ink
+                    )
+                    Text(
+                        "Lucky Time: ${horoscope.luckyTime}",
+                        color = Ink
+                    )
+                    Text(
+                        "Rating: ${horoscope.rating}/5",
+                        color = Ink
+                    )
                 }
             }
         }
@@ -296,7 +309,7 @@ fun HoroscopeDetailScreen(
         Spacer(modifier = Modifier.padding(4.dp))
 
         Text(
-            "AstroVeda · Vedic Astrology",
+            text = "AstroVeda · Vedic Astrology",
             color = Muted,
             fontSize = 11.sp,
             modifier = Modifier.align(Alignment.CenterHorizontally)
@@ -311,26 +324,28 @@ private fun HoroscopeSection(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(
-            containerColor = Panel
-        )
+            containerColor = White
+        ),
+        border = BorderStroke(1.dp, Hairline)
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(7.dp)
+            modifier = Modifier.padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp)
         ) {
             Text(
-                title,
-                color = Gold,
-                fontSize = 16.sp,
+                text = title,
+                color = DeepOrange,
+                fontSize = 17.sp,
                 fontWeight = FontWeight.Bold
             )
 
             Text(
-                content,
-                color = Color.White,
-                fontSize = 14.sp
+                text = content,
+                color = Ink,
+                fontSize = 15.sp,
+                lineHeight = 23.sp
             )
         }
     }
