@@ -49,7 +49,11 @@ dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
     implementation("androidx.activity:activity-compose:1.10.0")
-implementation("io.github.cosinekitty:astronomy:2.1.19")
+
+    implementation("io.github.cosinekitty:astronomy:2.1.19")
+
+    implementation("androidx.datastore:datastore-preferences:1.1.1")
+
     implementation(platform("androidx.compose:compose-bom:2024.12.01"))
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-graphics")
@@ -58,9 +62,6 @@ implementation("io.github.cosinekitty:astronomy:2.1.19")
     implementation("androidx.compose.material:material-icons-extended")
 
     implementation("androidx.navigation:navigation-compose:2.8.5")
-
-    // Offline astronomy engine
-    
 
     testImplementation("junit:junit:4.13.2")
 
