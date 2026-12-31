@@ -5,7 +5,6 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -33,10 +32,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.astroveda.app.astrology.vedic.BirthDetails
+import com.astroveda.app.astrology.vedic.BirthplaceLookup
 import com.astroveda.app.astrology.vedic.CompleteBirthProfileCalculator
 import com.astroveda.app.astrology.vedic.CompleteBirthProfileResult
 import com.astroveda.app.data.model.Rashi
@@ -83,10 +84,8 @@ private fun AstroVedaApp() {
 
         Scaffold(
             containerColor = Night,
-
             bottomBar = {
                 NavigationBar(containerColor = Panel) {
-
                     val items = listOf(
                         Triple("Home", Icons.Filled.Home, 0),
                         Triple("Panchang", Icons.Filled.CalendarMonth, 1),
@@ -95,7 +94,6 @@ private fun AstroVedaApp() {
                     )
 
                     items.forEach { (label, icon, index) ->
-
                         NavigationBarItem(
                             selected = selectedTab == index,
                             onClick = {
@@ -112,26 +110,23 @@ private fun AstroVedaApp() {
                     }
                 }
             }
-
         ) { padding ->
 
             when {
 
                 selectedFeature == "Daily Horoscope" &&
-                        selectedRashi == null -> {
+                    selectedRashi == null -> {
 
-                    Box(modifier = Modifier.padding(padding)) {
-                        RashiSelectionScreen(
-                            selectedRashiId = null,
-                            onRashiSelected = { rashi ->
-                                selectedRashi = rashi
-                            }
-                        )
-                    }
+                    RashiSelectionScreen(
+                        selectedRashiId = null,
+                        onRashiSelected = { rashi ->
+                            selectedRashi = rashi
+                        }
+                    )
                 }
 
                 selectedFeature == "Daily Horoscope" &&
-                        selectedRashi != null -> {
+                    selectedRashi != null -> {
 
                     HoroscopeDetailScreen(
                         rashi = selectedRashi!!,
@@ -228,6 +223,8 @@ private fun BirthDetailsEntryScreen(
     onCalculate: (BirthDetails) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
+
     var name by remember { mutableStateOf("") }
     var day by remember { mutableStateOf("") }
     var month by remember { mutableStateOf("") }
@@ -238,6 +235,9 @@ private fun BirthDetailsEntryScreen(
     var latitude by remember { mutableStateOf("") }
     var longitude by remember { mutableStateOf("") }
     var timeZone by remember { mutableStateOf("Asia/Kolkata") }
+
+    var lookupError by remember { mutableStateOf<String?>(null) }
+    var isSearching by remember { mutableStateOf(false) }
     var formError by remember { mutableStateOf<String?>(null) }
 
     Column(
@@ -246,6 +246,7 @@ private fun BirthDetailsEntryScreen(
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
+
         Text(
             text = "Create Your Kundli",
             color = Color.White,
@@ -265,14 +266,97 @@ private fun BirthDetailsEntryScreen(
         BirthInput("Birth year (e.g. 1990)", year, { year = it })
         BirthInput("Birth hour (0–23)", hour, { hour = it })
         BirthInput("Birth minute (0–59)", minute, { minute = it })
-        BirthInput("Birthplace / city", place, { place = it })
-        BirthInput("Latitude (decimal degrees)", latitude, { latitude = it })
-        BirthInput("Longitude (decimal degrees)", longitude, { longitude = it })
-        BirthInput("Time zone", timeZone, { timeZone = it })
 
         Text(
-            text = "Enter the latitude and longitude of your birthplace. " +
-                    "For Mysuru, use the coordinates of your actual birth location.",
+            text = "Birthplace",
+            color = Color(0xFFE7C783),
+            fontSize = 16.sp,
+            fontWeight = FontWeight.SemiBold
+        )
+
+        OutlinedTextField(
+            value = place,
+            onValueChange = {
+                place = it
+                latitude = ""
+                longitude = ""
+                lookupError = null
+            },
+            label = { Text("Search city or birthplace") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        Button(
+            onClick = {
+                isSearching = true
+                lookupError = null
+
+                BirthplaceLookup.search(
+                    context = context,
+                    query = place
+                ) { result ->
+                    isSearching = false
+
+                    result.onSuccess { location ->
+                        place = location.placeName
+                        latitude = location.latitude.toString()
+                        longitude = location.longitude.toString()
+                        lookupError = null
+                    }
+
+                    result.onFailure { exception ->
+                        lookupError = exception.message
+                            ?: "Birthplace search failed."
+                    }
+                }
+            },
+            enabled = !isSearching && place.isNotBlank(),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(
+                if (isSearching) "Searching..."
+                else "Search Birthplace"
+            )
+        }
+
+        if (lookupError != null) {
+            Text(
+                text = lookupError!!,
+                color = Color(0xFFFF8A80),
+                fontSize = 13.sp
+            )
+        }
+
+        BirthInput(
+            "Latitude (decimal degrees)",
+            latitude,
+            { latitude = it }
+        )
+
+        BirthInput(
+            "Longitude (decimal degrees)",
+            longitude,
+            { longitude = it }
+        )
+
+        if (latitude.isNotBlank() && longitude.isNotBlank()) {
+            Text(
+                text = "Coordinates found successfully.",
+                color = Color(0xFF81C784),
+                fontSize = 12.sp
+            )
+        }
+
+        BirthInput(
+            "Time zone",
+            timeZone,
+            { timeZone = it }
+        )
+
+        Text(
+            text = "Check the birth time and birthplace carefully. " +
+                "Coordinates are used to calculate your Ascendant.",
             color = Color(0xFFE7C783),
             fontSize = 12.sp
         )
@@ -308,7 +392,8 @@ private fun BirthDetailsEntryScreen(
                     parsedLatitude == null ||
                     parsedLongitude == null
                 ) {
-                    formError = "Please enter all birth details correctly."
+                    formError =
+                        "Please enter all details and search for your birthplace."
                     return@Button
                 }
 
@@ -328,6 +413,7 @@ private fun BirthDetailsEntryScreen(
 
                     details.toUtcMillis()
                     onCalculate(details)
+
                 } catch (exception: Exception) {
                     formError = exception.message
                         ?: "Please check your birth details."
