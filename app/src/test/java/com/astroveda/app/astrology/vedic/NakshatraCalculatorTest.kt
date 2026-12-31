@@ -90,14 +90,14 @@ class NakshatraCalculatorTest {
         assertTrue(result.percentageCompleted < 100.0)
     }
 
-    @Test
-    fun 360DegreesReturnsAshwini() {
-        val result = NakshatraCalculator.calculate(360.0)
+   @Test
+fun fullCircleLongitudeReturnsAshwini() {
+    val result = NakshatraCalculator.calculate(360.0)
 
-        assertEquals(1, result.number)
-        assertEquals("Ashwini", result.name)
-        assertEquals(1, result.pada)
-    }
+    assertEquals(1, result.number)
+    assertEquals("Ashwini", result.name)
+    assertEquals(1, result.pada)
+}
 
     @Test(expected = IllegalArgumentException::class)
     fun rejectsInvalidLongitude() {
