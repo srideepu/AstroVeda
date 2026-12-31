@@ -70,7 +70,6 @@ fun HomeScreen(
     ) {
         Spacer(modifier = Modifier.height(22.dp))
 
-        // Header
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
@@ -119,7 +118,6 @@ fun HomeScreen(
 
         Spacer(modifier = Modifier.height(28.dp))
 
-        // Welcome
         Text(
             text = "Namaste",
             color = Ink,
@@ -139,7 +137,7 @@ fun HomeScreen(
 
         Spacer(modifier = Modifier.height(25.dp))
 
-        // Daily guidance hero card
+        // Daily horoscope hero card
         Card(
             modifier = Modifier
                 .fillMaxWidth()
@@ -232,7 +230,6 @@ fun HomeScreen(
 
         Spacer(modifier = Modifier.height(30.dp))
 
-        // Explore section
         Text(
             text = "Explore Astrology",
             color = Ink,
@@ -250,6 +247,21 @@ fun HomeScreen(
         )
 
         Spacer(modifier = Modifier.height(17.dp))
+
+        // Corrected: Daily Horoscope opens Rashi selection
+        FeatureTile(
+            title = "Daily Horoscope",
+            subtitle = "Your Vedic horoscope based on your Moon sign",
+            icon = Icons.Filled.Stars,
+            onClick = {
+                onFeatureClick(
+                    "Daily Horoscope",
+                    "Your daily Vedic horoscope based on your Moon sign."
+                )
+            }
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
 
         FeatureTile(
             title = "Birth Kundli",
@@ -307,7 +319,6 @@ fun HomeScreen(
 
         Spacer(modifier = Modifier.height(28.dp))
 
-        // Daily inspiration
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(22.dp),
