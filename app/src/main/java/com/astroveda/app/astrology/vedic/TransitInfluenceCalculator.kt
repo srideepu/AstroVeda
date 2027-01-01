@@ -1,91 +1,144 @@
 
 package com.astroveda.app.astrology.vedic
 
-data class PlanetaryTransitInfluence(
-    val planetName: String,
-    val transitRashi: Int,
-    val houseFromJanmaRashi: Int,
-    val traditionallyFavorable: Boolean,
-    val dailyMotionDegrees: Double = 0.0,
-    val isRetrograde: Boolean = false
-)
+import com.astroveda.app.astrology.astronomy.EphemerisEngine
+import com.astroveda.app.astrology.astronomy.LunarNodeCalculator
+import io.github.cosinekitty.astronomy.Time
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
+import java.util.TimeZone
 
-data class RashiTransitSummary(
-    val janmaRashiId: Int,
+data class DailyTransitResult(
     val date: String,
-    val influences: List<PlanetaryTransitInfluence>
+    val grahas: List<GrahaPosition>
 ) {
-    fun influenceOf(planetName: String): PlanetaryTransitInfluence? {
-        return influences.firstOrNull {
-            it.planetName.equals(planetName, ignoreCase = true)
+    fun positionOf(name: String): GrahaPosition? {
+        return grahas.firstOrNull {
+            it.name.equals(name, ignoreCase = true)
         }
     }
-
-    fun planetsInHouse(house: Int): List<PlanetaryTransitInfluence> {
-        return influences.filter {
-            it.houseFromJanmaRashi == house
-        }
-    }
-
-    val favorableCount: Int
-        get() = influences.count { it.traditionallyFavorable }
-
-    val challengingCount: Int
-        get() = influences.count { !it.traditionallyFavorable }
-
-    val retrogradePlanets: List<PlanetaryTransitInfluence>
-        get() = influences.filter { it.isRetrograde }
 }
 
-object TransitInfluenceCalculator {
+object DailyTransitCalculator {
 
-    private val favorableHouses = mapOf(
-        "Sun" to setOf(3, 6, 10, 11),
-        "Moon" to setOf(1, 3, 6, 7, 10, 11),
-        "Mars" to setOf(3, 6, 11),
-        "Mercury" to setOf(2, 4, 6, 8, 10, 11),
-        "Jupiter" to setOf(2, 5, 7, 9, 11),
-        "Venus" to setOf(1, 2, 3, 4, 5, 8, 9, 11, 12),
-        "Saturn" to setOf(3, 6, 11),
-        "Rahu" to setOf(3, 6, 10, 11),
-        "Ketu" to setOf(3, 6, 11)
+    private val grahaOrder = listOf(
+        "Sun",
+        "Moon",
+        "Mars",
+        "Mercury",
+        "Jupiter",
+        "Venus",
+        "Saturn",
+        "Rahu",
+        "Ketu"
     )
 
-    fun calculate(
-        janmaRashiId: Int,
-        dailyTransit: DailyTransitResult
-    ): RashiTransitSummary {
+    private val utcTimeZone = TimeZone.getTimeZone("UTC")
 
-        require(janmaRashiId in 1..12) {
-            "Janma Rashi ID must be between 1 and 12"
+    private val cache = LinkedHashMap<String, DailyTransitResult>()
+
+    private const val MAX_CACHE_DAYS = 7
+
+    @Synchronized
+    fun calculate(
+        utcMillis: Long = System.currentTimeMillis()
+    ): DailyTransitResult {
+
+        val calendar = Calendar.getInstance(utcTimeZone).apply {
+            timeInMillis = utcMillis
         }
 
-        val influences = dailyTransit.grahas.map { graha ->
+        val dateFormat = SimpleDateFormat(
+            "yyyy-MM-dd",
+            Locale.US
+        ).apply {
+            timeZone = utcTimeZone
+        }
 
-            val transitRashi = graha.rashi.number
+        val dateKey = dateFormat.format(calendar.time)
 
-            val house = (
-                (transitRashi - janmaRashiId + 12) % 12
-            ) + 1
+        cache[dateKey]?.let {
+            return it
+        }
 
-            val favorable = favorableHouses[
-                graha.name
-            ]?.contains(house) ?: false
+        calendar.apply {
+            set(Calendar.HOUR_OF_DAY, 12)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
 
-            PlanetaryTransitInfluence(
-                planetName = graha.name,
-                transitRashi = transitRashi,
-                houseFromJanmaRashi = house,
-                traditionallyFavorable = favorable,
-                dailyMotionDegrees = graha.dailyMotionDegrees,
-                isRetrograde = graha.isRetrograde
+        val calculationTime = calendar.timeInMillis
+
+        val planetaryPositions =
+            EphemerisEngine.calculateAll(calculationTime)
+
+        val positionsByName =
+            planetaryPositions.associateBy { it.name }
+
+        val julianDayTt =
+            2451545.0 +
+                Time.fromMillisecondsSince1970(
+                    calculationTime
+                ).tt
+
+        val nodes =
+            LunarNodeCalculator.calculate(julianDayTt)
+
+        val longitudes = planetaryPositions
+            .associate {
+                it.name to it.siderealLongitude
+            }
+            .toMutableMap()
+
+        longitudes["Rahu"] =
+            nodes.rahuSiderealLongitude
+
+        longitudes["Ketu"] =
+            nodes.ketuSiderealLongitude
+
+        val grahas = grahaOrder.map { name ->
+
+            val longitude = longitudes[name]
+                ?: error("Missing planetary position: $name")
+
+            val normalizedLongitude = normalize(longitude)
+
+            val planetaryPosition = positionsByName[name]
+
+            GrahaPosition(
+                name = name,
+                siderealLongitude = normalizedLongitude,
+                rashi = RashiCalculator.calculate(
+                    normalizedLongitude
+                ),
+                nakshatra = NakshatraCalculator.calculate(
+                    normalizedLongitude
+                ),
+                dailyMotionDegrees =
+                    planetaryPosition?.dailyMotionDegrees ?: 0.0,
+                isRetrograde =
+                    planetaryPosition?.isRetrograde ?: false
             )
         }
 
-        return RashiTransitSummary(
-            janmaRashiId = janmaRashiId,
-            date = dailyTransit.date,
-            influences = influences
+        val result = DailyTransitResult(
+            date = dateKey,
+            grahas = grahas
         )
+
+        cache[dateKey] = result
+
+        while (cache.size > MAX_CACHE_DAYS) {
+            val oldestDate = cache.keys.first()
+            cache.remove(oldestDate)
+        }
+
+        return result
+    }
+
+    private fun normalize(value: Double): Double {
+        return ((value % 360.0) + 360.0) % 360.0
     }
 }
