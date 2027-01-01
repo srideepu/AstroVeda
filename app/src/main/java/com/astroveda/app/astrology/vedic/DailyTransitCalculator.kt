@@ -4,7 +4,9 @@ package com.astroveda.app.astrology.vedic
 import com.astroveda.app.astrology.astronomy.EphemerisEngine
 import com.astroveda.app.astrology.astronomy.LunarNodeCalculator
 import io.github.cosinekitty.astronomy.Time
+import java.text.SimpleDateFormat
 import java.util.Calendar
+import java.util.Locale
 import java.util.TimeZone
 
 data class DailyTransitResult(
@@ -32,19 +34,39 @@ object DailyTransitCalculator {
         "Ketu"
     )
 
+    private val utcTimeZone = TimeZone.getTimeZone("UTC")
+
+    private val cache = LinkedHashMap<String, DailyTransitResult>()
+
+    private const val MAX_CACHE_DAYS = 7
+
     /**
-     * Calculates sidereal planetary positions for a given UTC day.
-     * The calculation uses the same ephemeris pipeline as the
-     * birth chart calculator.
+     * Returns cached planetary positions when available.
+     * Otherwise calculates and stores positions for that UTC day.
      */
+    @Synchronized
     fun calculate(
         utcMillis: Long = System.currentTimeMillis()
     ): DailyTransitResult {
 
-        val calendar = Calendar.getInstance(
-            TimeZone.getTimeZone("UTC")
-        ).apply {
+        val calendar = Calendar.getInstance(utcTimeZone).apply {
             timeInMillis = utcMillis
+        }
+
+        val dateFormat = SimpleDateFormat(
+            "yyyy-MM-dd",
+            Locale.US
+        ).apply {
+            timeZone = utcTimeZone
+        }
+
+        val dateKey = dateFormat.format(calendar.time)
+
+        cache[dateKey]?.let {
+            return it
+        }
+
+        calendar.apply {
             set(Calendar.HOUR_OF_DAY, 12)
             set(Calendar.MINUTE, 0)
             set(Calendar.SECOND, 0)
@@ -82,29 +104,33 @@ object DailyTransitCalculator {
             val longitude = longitudes[name]
                 ?: error("Missing planetary position: $name")
 
+            val normalizedLongitude = normalize(longitude)
+
             GrahaPosition(
                 name = name,
-                siderealLongitude = normalize(longitude),
+                siderealLongitude = normalizedLongitude,
                 rashi = RashiCalculator.calculate(
-                    normalize(longitude)
+                    normalizedLongitude
                 ),
                 nakshatra = NakshatraCalculator.calculate(
-                    normalize(longitude)
+                    normalizedLongitude
                 )
             )
         }
 
-        val dateFormat = java.text.SimpleDateFormat(
-            "yyyy-MM-dd",
-            java.util.Locale.US
-        ).apply {
-            timeZone = TimeZone.getTimeZone("UTC")
-        }
-
-        return DailyTransitResult(
-            date = dateFormat.format(calculationTime),
+        val result = DailyTransitResult(
+            date = dateKey,
             grahas = grahas
         )
+
+        cache[dateKey] = result
+
+        while (cache.size > MAX_CACHE_DAYS) {
+            val oldestDate = cache.keys.first()
+            cache.remove(oldestDate)
+        }
+
+        return result
     }
 
     private fun normalize(value: Double): Double {
