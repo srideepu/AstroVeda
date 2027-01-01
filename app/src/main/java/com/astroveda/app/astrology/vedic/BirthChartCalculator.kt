@@ -9,7 +9,9 @@ data class GrahaPosition(
     val name: String,
     val siderealLongitude: Double,
     val rashi: RashiResult,
-    val nakshatra: NakshatraResult
+    val nakshatra: NakshatraResult,
+    val dailyMotionDegrees: Double = 0.0,
+    val isRetrograde: Boolean = false
 )
 
 data class BirthChartResult(
@@ -40,6 +42,9 @@ object BirthChartCalculator {
         val planetaryPositions =
             EphemerisEngine.calculateAll(birthUtcMillis)
 
+        val positionsByName =
+            planetaryPositions.associateBy { it.name }
+
         val julianDayTt =
             2451545.0 +
                 Time.fromMillisecondsSince1970(birthUtcMillis).tt
@@ -59,11 +64,17 @@ object BirthChartCalculator {
             val longitude = longitudes[name]
                 ?: error("Missing planetary position: $name")
 
+            val planetaryPosition = positionsByName[name]
+
             GrahaPosition(
                 name = name,
                 siderealLongitude = longitude,
                 rashi = RashiCalculator.calculate(longitude),
-                nakshatra = NakshatraCalculator.calculate(longitude)
+                nakshatra = NakshatraCalculator.calculate(longitude),
+                dailyMotionDegrees =
+                    planetaryPosition?.dailyMotionDegrees ?: 0.0,
+                isRetrograde =
+                    planetaryPosition?.isRetrograde ?: false
             )
         }
 
