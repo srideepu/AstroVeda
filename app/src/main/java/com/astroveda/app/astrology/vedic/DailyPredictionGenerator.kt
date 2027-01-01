@@ -16,6 +16,18 @@ data class DailyPrediction(
 
 object DailyPredictionGenerator {
 
+    private val planetWeights = mapOf(
+        "Sun" to 1.0,
+        "Moon" to 1.5,
+        "Mars" to 1.0,
+        "Mercury" to 1.0,
+        "Jupiter" to 1.5,
+        "Venus" to 1.2,
+        "Saturn" to 1.2,
+        "Rahu" to 0.7,
+        "Ketu" to 0.7
+    )
+
     fun generate(
         summary: RashiTransitSummary
     ): DailyPrediction {
@@ -27,83 +39,104 @@ object DailyPredictionGenerator {
         val jupiter = summary.influenceOf("Jupiter")
         val venus = summary.influenceOf("Venus")
         val saturn = summary.influenceOf("Saturn")
+        val rahu = summary.influenceOf("Rahu")
+        val ketu = summary.influenceOf("Ketu")
 
-        val overallScore = listOf(
-            sun, moon, mars, mercury,
-            jupiter, venus, saturn
-        ).count { it?.traditionallyFavorable == true }
+        val influences = listOfNotNull(
+            sun, moon, mars, mercury, jupiter,
+            venus, saturn, rahu, ketu
+        )
 
-        val rating = (2 + overallScore).coerceIn(1, 5)
+        val totalWeight = influences.sumOf {
+            planetWeights[it.planetName] ?: 1.0
+        }
 
-        val overall = when {
-            overallScore >= 6 ->
-                "Planetary transits indicate a supportive day. Use this positive atmosphere to make steady progress while avoiding unnecessary haste."
+        val favorableWeight = influences
+            .filter { it.traditionallyFavorable }
+            .sumOf {
+                planetWeights[it.planetName] ?: 1.0
+            }
 
-            overallScore >= 4 ->
-                "The planetary picture is mixed but encouraging. Patience, thoughtful decisions and consistent effort can help you make the most of today."
+        val balance = if (totalWeight > 0) {
+            favorableWeight / totalWeight
+        } else {
+            0.5
+        }
 
-            overallScore >= 2 ->
-                "Today calls for balance and practical thinking. Avoid impulsive decisions and give important matters enough time."
+        val rating = when {
+            balance >= 0.75 -> 5
+            balance >= 0.60 -> 4
+            balance >= 0.45 -> 3
+            balance >= 0.30 -> 2
+            else -> 1
+        }
 
-            else ->
-                "A day for reflection and careful planning. Keep expectations realistic and focus on responsibilities one step at a time."
+        val overall = when (rating) {
+            5 -> "The planetary transit picture is broadly supportive today. Take constructive initiatives while maintaining balance and good judgement."
+            4 -> "Today's transits offer encouraging possibilities. Consistent effort and thoughtful decisions can help you make progress."
+            3 -> "The planetary influences appear mixed. Prioritise important responsibilities and approach changing situations calmly."
+            2 -> "Some areas may require additional patience. Avoid unnecessary risks and give important decisions sufficient consideration."
+            else -> "Today is better suited to reflection, preparation and careful planning. Avoid rushing into commitments."
         }
 
         val love = when {
             venus?.traditionallyFavorable == true &&
                 moon?.traditionallyFavorable == true ->
-                "A supportive combination for warmth and understanding. Make time for meaningful conversations with your partner."
+                "Venus and Moon transit indicators are supportive. Make time for affection, understanding and meaningful conversations."
 
             venus?.traditionallyFavorable == true ->
-                "Relationships may benefit from kindness and thoughtful gestures. Express your feelings openly."
+                "Relationships can benefit from kindness and thoughtful gestures. Express your feelings with clarity."
+
+            moon?.traditionallyFavorable == true ->
+                "Emotional understanding can help strengthen relationships. Listen patiently and avoid assumptions."
 
             else ->
-                "Be patient in personal relationships. Avoid reacting emotionally to small misunderstandings."
+                "Give personal relationships extra patience. Avoid allowing temporary misunderstandings to affect close bonds."
         }
 
         val career = when {
             sun?.traditionallyFavorable == true &&
                 saturn?.traditionallyFavorable == true ->
-                "A useful day for responsibility, leadership and disciplined work. Consistent effort can strengthen your professional position."
+                "Sun and Saturn transit indicators support disciplined effort and responsibility. Organise priorities and work steadily."
 
             mercury?.traditionallyFavorable == true ->
-                "Communication, learning and planning are highlighted. Review details carefully before making professional commitments."
+                "Mercury's transit indicator supports communication, planning and learning. Check important details before commitments."
 
             else ->
-                "Focus on pending work and avoid unnecessary workplace disagreements. A systematic approach will be more productive."
+                "Focus on pending responsibilities and avoid unnecessary disagreements. A systematic approach can help."
         }
 
         val finance = when {
             jupiter?.traditionallyFavorable == true &&
                 mercury?.traditionallyFavorable == true ->
-                "A favorable period for reviewing financial plans and organising your budget. Research carefully before major commitments."
+                "Jupiter and Mercury transit indicators support reviewing financial plans. Compare options carefully before commitments."
 
             jupiter?.traditionallyFavorable == true ->
-                "Think about long-term financial stability. Avoid treating a positive outlook as a guarantee of profit."
+                "Give attention to long-term financial stability. Review savings and avoid assuming that opportunities guarantee profit."
 
             else ->
-                "Keep spending under control and review financial obligations. Avoid speculative decisions or unnecessary purchases."
+                "Maintain spending discipline and review financial obligations. Avoid speculative decisions and unclear agreements."
         }
 
         val health = when {
             moon?.traditionallyFavorable == true &&
                 sun?.traditionallyFavorable == true ->
-                "Maintain a balanced routine and make time for rest. Regular meals, hydration and moderate activity can support wellbeing."
+                "Maintain a balanced routine. Regular meals, adequate hydration, rest and moderate activity can support wellbeing."
 
             else ->
-                "Avoid overexertion and pay attention to your daily routine. Prioritise adequate sleep and general self-care."
+                "Avoid overexertion and give sufficient attention to rest. Maintain a consistent daily routine."
         }
 
         val family = when {
             moon?.traditionallyFavorable == true ->
-                "A good time to connect with family members and share responsibilities. A little extra attention can strengthen harmony at home."
+                "A supportive Moon transit indicator encourages family connection. Share responsibilities and make time for loved ones."
 
             else ->
-                "Be considerate in family conversations. Listen patiently and avoid allowing minor differences to grow."
+                "Be considerate during family discussions. Patient listening can help maintain harmony at home."
         }
 
         val luckyNumber =
-            ((summary.janmaRashiId * 3 + overallScore * 2) % 9) + 1
+            ((summary.janmaRashiId * 3 + rating * 2) % 9) + 1
 
         val colours = listOf(
             "Red", "White", "Green", "Yellow",
@@ -126,8 +159,10 @@ object DailyPredictionGenerator {
         )
 
         val luckyTime =
-            luckyTimes[(summary.janmaRashiId + overallScore - 1)
-                .mod(luckyTimes.size)]
+            luckyTimes[
+                (summary.janmaRashiId + rating - 1)
+                    .mod(luckyTimes.size)
+            ]
 
         return DailyPrediction(
             overall = overall,
