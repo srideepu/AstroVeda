@@ -71,15 +71,31 @@ object DailyPredictionGenerator {
             else -> 1
         }
 
+        val retrogradePlanets = influences.filter {
+            it.isRetrograde
+        }
+
+        val retrogradeNames = retrogradePlanets.map {
+            it.planetName
+        }
+
+        val retrogradeNote = when {
+            retrogradeNames.isEmpty() -> ""
+            else -> " Retrograde ${retrogradeNames.joinToString(", ")} suggest reviewing ongoing matters and allowing extra time for important decisions."
+        }
+
         val overall = when (rating) {
-            5 -> "The planetary transit picture is broadly supportive today. Take constructive initiatives while maintaining balance and good judgement."
-            4 -> "Today's transits offer encouraging possibilities. Consistent effort and thoughtful decisions can help you make progress."
-            3 -> "The planetary influences appear mixed. Prioritise important responsibilities and approach changing situations calmly."
-            2 -> "Some areas may require additional patience. Avoid unnecessary risks and give important decisions sufficient consideration."
-            else -> "Today is better suited to reflection, preparation and careful planning. Avoid rushing into commitments."
+            5 -> "The planetary transit picture is broadly supportive today. Take constructive initiatives while maintaining balance and good judgement.$retrogradeNote"
+            4 -> "Today's transits offer encouraging possibilities. Consistent effort and thoughtful decisions can help you make progress.$retrogradeNote"
+            3 -> "The planetary influences appear mixed. Prioritise important responsibilities and approach changing situations calmly.$retrogradeNote"
+            2 -> "Some areas may require additional patience. Avoid unnecessary risks and give important decisions sufficient consideration.$retrogradeNote"
+            else -> "Today is better suited to reflection, preparation and careful planning. Avoid rushing into commitments.$retrogradeNote"
         }
 
         val love = when {
+            venus?.isRetrograde == true ->
+                "Venus is retrograde. Revisit relationship expectations, communicate openly and avoid rushing emotional decisions."
+
             venus?.traditionallyFavorable == true &&
                 moon?.traditionallyFavorable == true ->
                 "Venus and Moon transit indicators are supportive. Make time for affection, understanding and meaningful conversations."
@@ -95,6 +111,15 @@ object DailyPredictionGenerator {
         }
 
         val career = when {
+            mercury?.isRetrograde == true ->
+                "Mercury is retrograde. Double-check messages, documents, schedules and agreements. Review existing plans before making important commitments."
+
+            mars?.isRetrograde == true ->
+                "Mars is retrograde. Review work strategies and manage disagreements calmly. Avoid acting out of frustration."
+
+            saturn?.isRetrograde == true ->
+                "Saturn is retrograde. Revisit pending responsibilities and unfinished work. Consistency and patience remain important."
+
             sun?.traditionallyFavorable == true &&
                 saturn?.traditionallyFavorable == true ->
                 "Sun and Saturn transit indicators support disciplined effort and responsibility. Organise priorities and work steadily."
@@ -107,6 +132,12 @@ object DailyPredictionGenerator {
         }
 
         val finance = when {
+            jupiter?.isRetrograde == true ->
+                "Jupiter is retrograde. Review long-term financial plans, savings and previous commitments. Avoid assuming that an opportunity guarantees profit."
+
+            mercury?.isRetrograde == true ->
+                "Mercury is retrograde. Carefully verify payment details, calculations, contracts and financial documents before proceeding."
+
             jupiter?.traditionallyFavorable == true &&
                 mercury?.traditionallyFavorable == true ->
                 "Jupiter and Mercury transit indicators support reviewing financial plans. Compare options carefully before commitments."
@@ -119,6 +150,9 @@ object DailyPredictionGenerator {
         }
 
         val health = when {
+            moon?.isRetrograde == true ->
+                "Review your daily routine and give yourself enough time for rest. Maintain regular meals, hydration and moderate activity."
+
             moon?.traditionallyFavorable == true &&
                 sun?.traditionallyFavorable == true ->
                 "Maintain a balanced routine. Regular meals, adequate hydration, rest and moderate activity can support wellbeing."
@@ -128,6 +162,10 @@ object DailyPredictionGenerator {
         }
 
         val family = when {
+            venus?.isRetrograde == true ||
+                mercury?.isRetrograde == true ->
+                "Revisit unresolved family conversations with patience. Clear communication and understanding can help avoid misunderstandings."
+
             moon?.traditionallyFavorable == true ->
                 "A supportive Moon transit indicator encourages family connection. Share responsibilities and make time for loved ones."
 
