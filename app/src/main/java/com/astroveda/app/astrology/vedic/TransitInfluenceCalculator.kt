@@ -5,7 +5,9 @@ data class PlanetaryTransitInfluence(
     val planetName: String,
     val transitRashi: Int,
     val houseFromJanmaRashi: Int,
-    val traditionallyFavorable: Boolean
+    val traditionallyFavorable: Boolean,
+    val dailyMotionDegrees: Double = 0.0,
+    val isRetrograde: Boolean = false
 )
 
 data class RashiTransitSummary(
@@ -30,6 +32,9 @@ data class RashiTransitSummary(
 
     val challengingCount: Int
         get() = influences.count { !it.traditionallyFavorable }
+
+    val retrogradePlanets: List<PlanetaryTransitInfluence>
+        get() = influences.filter { it.isRetrograde }
 }
 
 object TransitInfluenceCalculator {
@@ -71,7 +76,9 @@ object TransitInfluenceCalculator {
                 planetName = graha.name,
                 transitRashi = transitRashi,
                 houseFromJanmaRashi = house,
-                traditionallyFavorable = favorable
+                traditionallyFavorable = favorable,
+                dailyMotionDegrees = graha.dailyMotionDegrees,
+                isRetrograde = graha.isRetrograde
             )
         }
 
