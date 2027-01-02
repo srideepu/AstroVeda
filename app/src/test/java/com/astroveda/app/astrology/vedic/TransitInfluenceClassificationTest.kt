@@ -37,14 +37,14 @@ class TransitInfluenceClassificationTest {
                 classifications.size
             )
 
-            classifications.forEach { classification ->
-                assertNotNull(classification)
+            classifications.forEach {
+                assertNotNull(it)
             }
         }
     }
 
     @Test
-    fun favorableAndNeutralCountsMatchCurrentRules() {
+    fun favorableAndChallengingCountsMatchCurrentRules() {
 
         val expectedFavorableCounts = mapOf(
             "Sun" to 4,
@@ -58,18 +58,6 @@ class TransitInfluenceClassificationTest {
             "Ketu" to 3
         )
 
-        val expectedNeutralCounts = mapOf(
-            "Sun" to 8,
-            "Moon" to 6,
-            "Mars" to 9,
-            "Mercury" to 6,
-            "Jupiter" to 7,
-            "Venus" to 3,
-            "Saturn" to 9,
-            "Rahu" to 8,
-            "Ketu" to 9
-        )
-
         planets.forEach { planet ->
 
             val classifications = (1..12).map { house ->
@@ -79,18 +67,34 @@ class TransitInfluenceClassificationTest {
                 )
             }
 
+            val favorableCount = classifications.count {
+                it == TransitClassification.FAVORABLE
+            }
+
+            val neutralCount = classifications.count {
+                it == TransitClassification.NEUTRAL
+            }
+
+            val challengingCount = classifications.count {
+                it == TransitClassification.CHALLENGING
+            }
+
             assertEquals(
+                "$planet favourable count",
                 expectedFavorableCounts[planet],
-                classifications.count {
-                    it == TransitClassification.FAVORABLE
-                }
+                favorableCount
             )
 
             assertEquals(
-                expectedNeutralCounts[planet],
-                classifications.count {
-                    it == TransitClassification.NEUTRAL
-                }
+                "$planet neutral count",
+                0,
+                neutralCount
+            )
+
+            assertEquals(
+                "$planet challenging count",
+                12 - expectedFavorableCounts.getValue(planet),
+                challengingCount
             )
         }
     }
