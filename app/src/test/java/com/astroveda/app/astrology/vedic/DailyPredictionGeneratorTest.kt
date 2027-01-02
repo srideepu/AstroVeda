@@ -78,4 +78,31 @@ class DailyPredictionGeneratorTest {
             assertEquals(9, summary.influences.size)
         }
     }
+
+    @Test
+    fun actualTransitEngineGeneratesPredictionsForAllRashis() {
+
+        val dailyTransit = DailyTransitCalculator.calculate()
+
+        for (rashiId in 1..12) {
+
+            val summary = TransitInfluenceCalculator.calculate(
+                janmaRashiId = rashiId,
+                dailyTransit = dailyTransit
+            )
+
+            val prediction =
+                DailyPredictionGenerator.generate(summary)
+
+            assertTrue(prediction.overall.isNotBlank())
+            assertTrue(prediction.love.isNotBlank())
+            assertTrue(prediction.career.isNotBlank())
+            assertTrue(prediction.finance.isNotBlank())
+            assertTrue(prediction.health.isNotBlank())
+            assertTrue(prediction.family.isNotBlank())
+
+            assertTrue(prediction.rating in 1..5)
+            assertTrue(prediction.luckyNumber in 1..9)
+        }
+    }
 }
