@@ -24,6 +24,7 @@ data class PanchangResult(
 object PanchangCalculator {
 
     private const val DEGREES_PER_TITHI = 12.0
+    private const val DEGREES_PER_KARANA = 6.0
     private const val DEGREES_PER_YOGA = 360.0 / 27.0
     private const val DEGREES_PER_NAKSHATRA = 360.0 / 27.0
 
@@ -131,7 +132,6 @@ object PanchangCalculator {
             "Invalid time-zone ID: $timeZoneId"
         }
 
-        val timeZone = TimeZone.getTimeZone(timeZoneId)
         val positions = EphemerisEngine.calculateAll(utcMillis)
 
         val sun = positions.firstOrNull { it.name == "Sun" }
@@ -140,11 +140,40 @@ object PanchangCalculator {
         val moon = positions.firstOrNull { it.name == "Moon" }
             ?: error("Moon position is unavailable")
 
-        val sunLongitude = normalize(sun.siderealLongitude)
-        val moonLongitude = normalize(moon.siderealLongitude)
+        return calculateFromLongitudes(
+            utcMillis = utcMillis,
+            timeZoneId = timeZoneId,
+            sunLongitude = sun.siderealLongitude,
+            moonLongitude = moon.siderealLongitude
+        )
+    }
+
+    internal fun calculateFromLongitudes(
+        utcMillis: Long,
+        timeZoneId: String,
+        sunLongitude: Double,
+        moonLongitude: Double
+    ): PanchangResult {
+
+        require(TimeZone.getAvailableIDs().contains(timeZoneId)) {
+            "Invalid time-zone ID: $timeZoneId"
+        }
+
+        require(sunLongitude.isFinite()) {
+            "Sun longitude must be finite"
+        }
+
+        require(moonLongitude.isFinite()) {
+            "Moon longitude must be finite"
+        }
+
+        val timeZone = TimeZone.getTimeZone(timeZoneId)
+
+        val normalizedSun = normalize(sunLongitude)
+        val normalizedMoon = normalize(moonLongitude)
 
         val elongation = normalize(
-            moonLongitude - sunLongitude
+            normalizedMoon - normalizedSun
         )
 
         val tithiIndex = (
@@ -164,13 +193,13 @@ object PanchangCalculator {
         }
 
         val nakshatraPosition =
-            moonLongitude / DEGREES_PER_NAKSHATRA
+            normalizedMoon / DEGREES_PER_NAKSHATRA
 
         val nakshatraIndex =
             nakshatraPosition.toInt().coerceIn(0, 26)
 
         val positionWithinNakshatra =
-            moonLongitude % DEGREES_PER_NAKSHATRA
+            normalizedMoon % DEGREES_PER_NAKSHATRA
 
         val nakshatraPada = (
             positionWithinNakshatra /
@@ -178,7 +207,7 @@ object PanchangCalculator {
             ).toInt().coerceIn(0, 3) + 1
 
         val yogaLongitude = normalize(
-            sunLongitude + moonLongitude
+            normalizedSun + normalizedMoon
         )
 
         val yogaIndex = (
@@ -186,10 +215,8 @@ object PanchangCalculator {
         ).toInt().coerceIn(0, 26)
 
         val karanaIndex = (
-            elongation / 6.0
+            elongation / DEGREES_PER_KARANA
         ).toInt().coerceIn(0, 59)
-
-        val karanaName = getKaranaName(karanaIndex)
 
         val calendar = Calendar.getInstance(timeZone).apply {
             timeInMillis = utcMillis
@@ -221,9 +248,9 @@ object PanchangCalculator {
             nakshatra = nakshatraNames[nakshatraIndex],
             nakshatraPada = nakshatraPada,
             yoga = yogaNames[yogaIndex],
-            karana = karanaName,
-            sunLongitude = sunLongitude,
-            moonLongitude = moonLongitude
+            karana = getKaranaName(karanaIndex),
+            sunLongitude = normalizedSun,
+            moonLongitude = normalizedMoon
         )
     }
 
