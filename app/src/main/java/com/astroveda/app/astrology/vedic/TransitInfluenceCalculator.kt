@@ -97,6 +97,46 @@ object TransitInfluenceCalculator {
         "Ketu" to setOf(1, 2, 4, 5, 7, 8, 9, 10, 12)
     )
 
+    private val supportedPlanets = listOf(
+        "Sun",
+        "Moon",
+        "Mars",
+        "Mercury",
+        "Jupiter",
+        "Venus",
+        "Saturn",
+        "Rahu",
+        "Ketu"
+    )
+
+    /**
+     * Classifies a planet's transit house from Janma Rashi.
+     */
+    fun classify(
+        planetName: String,
+        house: Int
+    ): TransitClassification {
+
+        require(house in 1..12) {
+            "House must be between 1 and 12"
+        }
+
+        val normalizedName = supportedPlanets.firstOrNull {
+            it.equals(planetName, ignoreCase = true)
+        } ?: return TransitClassification.CHALLENGING
+
+        return when {
+            favorableHouses[normalizedName]?.contains(house) == true ->
+                TransitClassification.FAVORABLE
+
+            neutralHouses[normalizedName]?.contains(house) == true ->
+                TransitClassification.NEUTRAL
+
+            else ->
+                TransitClassification.CHALLENGING
+        }
+    }
+
     fun calculate(
         janmaRashiId: Int,
         dailyTransit: DailyTransitResult
@@ -114,30 +154,17 @@ object TransitInfluenceCalculator {
                 (transitRashi - janmaRashiId + 12) % 12
             ) + 1
 
-            val isFavorable =
-                favorableHouses[graha.name]?.contains(house)
-                    ?: false
-
-            val isNeutral =
-                neutralHouses[graha.name]?.contains(house)
-                    ?: false
-
-            val classification = when {
-                isFavorable ->
-                    TransitClassification.FAVORABLE
-
-                isNeutral ->
-                    TransitClassification.NEUTRAL
-
-                else ->
-                    TransitClassification.CHALLENGING
-            }
+            val classification = classify(
+                planetName = graha.name,
+                house = house
+            )
 
             PlanetaryTransitInfluence(
                 planetName = graha.name,
                 transitRashi = transitRashi,
                 houseFromJanmaRashi = house,
-                traditionallyFavorable = isFavorable,
+                traditionallyFavorable =
+                    classification == TransitClassification.FAVORABLE,
                 dailyMotionDegrees = graha.dailyMotionDegrees,
                 isRetrograde = graha.isRetrograde,
                 classification = classification
