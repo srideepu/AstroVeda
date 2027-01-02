@@ -1,128 +1,140 @@
 
 package com.astroveda.app.astrology.vedic
 
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
-import org.junit.Test
+enum class TransitClassification {
+    FAVORABLE,
+    NEUTRAL,
+    CHALLENGING
+}
 
-class TransitInfluenceClassificationTest {
+data class PlanetaryTransitInfluence(
+    val planetName: String,
+    val transitRashi: Int,
+    val houseFromJanmaRashi: Int,
+    val traditionallyFavorable: Boolean,
+    val dailyMotionDegrees: Double = 0.0,
+    val isRetrograde: Boolean = false,
+    val classification: TransitClassification =
+        if (traditionallyFavorable) {
+            TransitClassification.FAVORABLE
+        } else {
+            TransitClassification.CHALLENGING
+        }
+)
 
-    private val planets = listOf(
-        "Sun",
-        "Moon",
-        "Mars",
-        "Mercury",
-        "Jupiter",
-        "Venus",
-        "Saturn",
-        "Rahu",
-        "Ketu"
+data class RashiTransitSummary(
+    val janmaRashiId: Int,
+    val date: String,
+    val influences: List<PlanetaryTransitInfluence>
+) {
+    fun influenceOf(planetName: String): PlanetaryTransitInfluence? {
+        return influences.firstOrNull {
+            it.planetName.equals(planetName, ignoreCase = true)
+        }
+    }
+
+    fun planetsInHouse(house: Int): List<PlanetaryTransitInfluence> {
+        return influences.filter {
+            it.houseFromJanmaRashi == house
+        }
+    }
+
+    val favorableCount: Int
+        get() = influences.count {
+            it.classification == TransitClassification.FAVORABLE
+        }
+
+    val neutralCount: Int
+        get() = influences.count {
+            it.classification == TransitClassification.NEUTRAL
+        }
+
+    val challengingCount: Int
+        get() = influences.count {
+            it.classification == TransitClassification.CHALLENGING
+        }
+
+    val retrogradePlanets: List<PlanetaryTransitInfluence>
+        get() = influences.filter { it.isRetrograde }
+}
+
+object TransitInfluenceCalculator {
+
+    private val favorableHouses = mapOf(
+        "Sun" to setOf(3, 6, 10, 11),
+        "Moon" to setOf(1, 3, 6, 7, 10, 11),
+        "Mars" to setOf(3, 6, 11),
+        "Mercury" to setOf(2, 4, 6, 8, 10, 11),
+        "Jupiter" to setOf(2, 5, 7, 9, 11),
+        "Venus" to setOf(1, 2, 3, 4, 5, 8, 9, 11, 12),
+        "Saturn" to setOf(3, 6, 11),
+        "Rahu" to setOf(3, 6, 10, 11),
+        "Ketu" to setOf(3, 6, 11)
     )
 
-    @Test
-    fun allNinePlanetsHaveTwelveValidHouseClassifications() {
+    private val supportedPlanets = listOf(
+        "Sun", "Moon", "Mars", "Mercury", "Jupiter",
+        "Venus", "Saturn", "Rahu", "Ketu"
+    )
 
-        planets.forEach { planet ->
+    fun classify(
+        planetName: String,
+        house: Int
+    ): TransitClassification {
 
-            val classifications = (1..12).map { house ->
-                TransitInfluenceCalculator.classify(
-                    planetName = planet,
-                    house = house
-                )
-            }
+        require(house in 1..12) {
+            "House must be between 1 and 12"
+        }
 
-            assertEquals(
-                "$planet must have 12 classifications",
-                12,
-                classifications.size
-            )
+        val normalizedName = supportedPlanets.firstOrNull {
+            it.equals(planetName, ignoreCase = true)
+        } ?: return TransitClassification.CHALLENGING
 
-            classifications.forEach { classification ->
-                assertNotNull(classification)
-            }
+        return if (favorableHouses[normalizedName]?.contains(house) == true) {
+            TransitClassification.FAVORABLE
+        } else {
+            TransitClassification.CHALLENGING
         }
     }
 
-    @Test
-    fun favorableAndNeutralCountsMatchCurrentRules() {
+    fun calculate(
+        janmaRashiId: Int,
+        dailyTransit: DailyTransitResult
+    ): RashiTransitSummary {
 
-        val expectedFavorableCounts = mapOf(
-            "Sun" to 4,
-            "Moon" to 6,
-            "Mars" to 3,
-            "Mercury" to 6,
-            "Jupiter" to 5,
-            "Venus" to 9,
-            "Saturn" to 3,
-            "Rahu" to 4,
-            "Ketu" to 3
-        )
-
-        val expectedNeutralCounts = mapOf(
-            "Sun" to 8,
-            "Moon" to 6,
-            "Mars" to 9,
-            "Mercury" to 6,
-            "Jupiter" to 7,
-            "Venus" to 3,
-            "Saturn" to 9,
-            "Rahu" to 8,
-            "Ketu" to 9
-        )
-
-        planets.forEach { planet ->
-
-            val classifications = (1..12).map { house ->
-                TransitInfluenceCalculator.classify(
-                    planetName = planet,
-                    house = house
-                )
-            }
-
-            assertEquals(
-                expectedFavorableCounts[planet],
-                classifications.count {
-                    it == TransitClassification.FAVORABLE
-                }
-            )
-
-            assertEquals(
-                expectedNeutralCounts[planet],
-                classifications.count {
-                    it == TransitClassification.NEUTRAL
-                }
-            )
-        }
-    }
-
-    @Test
-    fun planetNamesAreCaseInsensitive() {
-
-        assertEquals(
-            TransitInfluenceCalculator.classify("Mercury", 2),
-            TransitInfluenceCalculator.classify("MERCURY", 2)
-        )
-
-        assertEquals(
-            TransitInfluenceCalculator.classify("Jupiter", 5),
-            TransitInfluenceCalculator.classify("jupiter", 5)
-        )
-    }
-
-    @Test
-    fun invalidHouseThrowsException() {
-
-        var exceptionThrown = false
-
-        try {
-            TransitInfluenceCalculator.classify(
-                planetName = "Sun",
-                house = 13
-            )
-        } catch (exception: IllegalArgumentException) {
-            exceptionThrown = true
+        require(janmaRashiId in 1..12) {
+            "Janma Rashi ID must be between 1 and 12"
         }
 
-        assertEquals(true, exceptionThrown)
+        val influences = dailyTransit.grahas.map { graha ->
+
+            val transitRashi = graha.rashi.number
+
+            val house = (
+                (transitRashi - janmaRashiId + 12) % 12
+            ) + 1
+
+            val classification = classify(
+                planetName = graha.name,
+                house = house
+            )
+
+            PlanetaryTransitInfluence(
+                planetName = graha.name,
+                transitRashi = transitRashi,
+                houseFromJanmaRashi = house,
+                traditionallyFavorable =
+                    classification == TransitClassification.FAVORABLE,
+                dailyMotionDegrees = graha.dailyMotionDegrees,
+                isRetrograde = graha.isRetrograde,
+                classification = classification
+            )
+        }
+
+        return RashiTransitSummary(
+            janmaRashiId = janmaRashiId,
+            date = dailyTransit.date,
+            influences = influences
+        )
     }
 }
