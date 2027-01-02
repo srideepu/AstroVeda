@@ -48,33 +48,40 @@ object DailyPredictionGenerator {
             planetWeights[it.planetName] ?: 1.0
         }
 
-        val adjustedFavorableWeight = influences.sumOf { influence ->
+        val weightedTransitScore = influences.sumOf { influence ->
 
             val weight =
                 planetWeights[influence.planetName] ?: 1.0
 
-            val retrogradeAdjustment =
+            val classificationScore = when (
+                influence.classification
+            ) {
+                TransitClassification.FAVORABLE -> 1.0
+                TransitClassification.NEUTRAL -> 0.0
+                TransitClassification.CHALLENGING -> -1.0
+            }
+
+            val retrogradeMultiplier =
                 if (influence.isRetrograde) {
-                    RETROGRADE_ADJUSTMENT
+                    1.0 - RETROGRADE_ADJUSTMENT
                 } else {
-                    0.0
+                    1.0
                 }
 
-            val favorableValue =
-                if (influence.traditionallyFavorable) {
-                    1.0 - retrogradeAdjustment
-                } else {
-                    0.0
-                }
-
-            weight * favorableValue
+            weight *
+                classificationScore *
+                retrogradeMultiplier
         }
 
-        val balance = if (totalWeight > 0) {
-            adjustedFavorableWeight / totalWeight
+        val normalizedScore = if (totalWeight > 0) {
+            weightedTransitScore / totalWeight
         } else {
-            0.5
+            0.0
         }
+
+        // Convert the score from -1..1 into 0..1.
+        val balance = ((normalizedScore + 1.0) / 2.0)
+            .coerceIn(0.0, 1.0)
 
         val rating = when {
             balance >= 0.75 -> 5
