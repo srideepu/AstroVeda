@@ -25,7 +25,11 @@ data class PlanetaryTransitInfluence(
 data class RashiTransitSummary(
     val janmaRashiId: Int,
     val date: String,
-    val influences: List<PlanetaryTransitInfluence>
+    val influences: List<PlanetaryTransitInfluence>,
+    val moonNakshatra: String = "",
+    val moonPada: Int = 0,
+    val moonLongitude: Double = 0.0,
+    val moonDailyMotionDegrees: Double = 0.0
 ) {
     fun influenceOf(planetName: String): PlanetaryTransitInfluence? {
         return influences.firstOrNull {
@@ -131,10 +135,16 @@ object TransitInfluenceCalculator {
             )
         }
 
+        val moon = dailyTransit.positionOf("Moon")
+
         return RashiTransitSummary(
             janmaRashiId = janmaRashiId,
             date = dailyTransit.date,
-            influences = influences
+            influences = influences,
+            moonNakshatra = moon?.nakshatra?.name ?: "",
+            moonPada = moon?.nakshatra?.pada ?: 0,
+            moonLongitude = moon?.siderealLongitude ?: 0.0,
+            moonDailyMotionDegrees = moon?.dailyMotionDegrees ?: 0.0
         )
     }
 }
