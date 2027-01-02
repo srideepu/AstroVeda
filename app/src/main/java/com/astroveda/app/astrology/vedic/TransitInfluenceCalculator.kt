@@ -1,13 +1,25 @@
 
 package com.astroveda.app.astrology.vedic
 
+enum class TransitClassification {
+    FAVORABLE,
+    NEUTRAL,
+    CHALLENGING
+}
+
 data class PlanetaryTransitInfluence(
     val planetName: String,
     val transitRashi: Int,
     val houseFromJanmaRashi: Int,
     val traditionallyFavorable: Boolean,
     val dailyMotionDegrees: Double = 0.0,
-    val isRetrograde: Boolean = false
+    val isRetrograde: Boolean = false,
+    val classification: TransitClassification =
+        if (traditionallyFavorable) {
+            TransitClassification.FAVORABLE
+        } else {
+            TransitClassification.CHALLENGING
+        }
 )
 
 data class RashiTransitSummary(
@@ -15,13 +27,21 @@ data class RashiTransitSummary(
     val date: String,
     val influences: List<PlanetaryTransitInfluence>
 ) {
-    fun influenceOf(planetName: String): PlanetaryTransitInfluence? {
+
+    fun influenceOf(
+        planetName: String
+    ): PlanetaryTransitInfluence? {
         return influences.firstOrNull {
-            it.planetName.equals(planetName, ignoreCase = true)
+            it.planetName.equals(
+                planetName,
+                ignoreCase = true
+            )
         }
     }
 
-    fun planetsInHouse(house: Int): List<PlanetaryTransitInfluence> {
+    fun planetsInHouse(
+        house: Int
+    ): List<PlanetaryTransitInfluence> {
         return influences.filter {
             it.houseFromJanmaRashi == house
         }
@@ -29,12 +49,20 @@ data class RashiTransitSummary(
 
     val favorableCount: Int
         get() = influences.count {
-            it.traditionallyFavorable
+            it.classification ==
+                TransitClassification.FAVORABLE
+        }
+
+    val neutralCount: Int
+        get() = influences.count {
+            it.classification ==
+                TransitClassification.NEUTRAL
         }
 
     val challengingCount: Int
         get() = influences.count {
-            !it.traditionallyFavorable
+            it.classification ==
+                TransitClassification.CHALLENGING
         }
 
     val retrogradePlanets: List<PlanetaryTransitInfluence>
@@ -57,6 +85,18 @@ object TransitInfluenceCalculator {
         "Ketu" to setOf(3, 6, 11)
     )
 
+    private val neutralHouses = mapOf(
+        "Sun" to setOf(1, 2, 4, 5, 7, 8, 9, 12),
+        "Moon" to setOf(2, 4, 5, 8, 9, 12),
+        "Mars" to setOf(1, 2, 4, 5, 7, 8, 9, 10, 12),
+        "Mercury" to setOf(1, 3, 5, 7, 9, 12),
+        "Jupiter" to setOf(1, 3, 4, 6, 8, 10, 12),
+        "Venus" to setOf(6, 7, 10),
+        "Saturn" to setOf(1, 2, 4, 5, 7, 8, 9, 10, 12),
+        "Rahu" to setOf(1, 2, 4, 5, 7, 8, 9, 12),
+        "Ketu" to setOf(1, 2, 4, 5, 7, 8, 9, 10, 12)
+    )
+
     fun calculate(
         janmaRashiId: Int,
         dailyTransit: DailyTransitResult
@@ -74,17 +114,33 @@ object TransitInfluenceCalculator {
                 (transitRashi - janmaRashiId + 12) % 12
             ) + 1
 
-            val favorable = favorableHouses[
-                graha.name
-            ]?.contains(house) ?: false
+            val isFavorable =
+                favorableHouses[graha.name]?.contains(house)
+                    ?: false
+
+            val isNeutral =
+                neutralHouses[graha.name]?.contains(house)
+                    ?: false
+
+            val classification = when {
+                isFavorable ->
+                    TransitClassification.FAVORABLE
+
+                isNeutral ->
+                    TransitClassification.NEUTRAL
+
+                else ->
+                    TransitClassification.CHALLENGING
+            }
 
             PlanetaryTransitInfluence(
                 planetName = graha.name,
                 transitRashi = transitRashi,
                 houseFromJanmaRashi = house,
-                traditionallyFavorable = favorable,
+                traditionallyFavorable = isFavorable,
                 dailyMotionDegrees = graha.dailyMotionDegrees,
-                isRetrograde = graha.isRetrograde
+                isRetrograde = graha.isRetrograde,
+                classification = classification
             )
         }
 
