@@ -201,11 +201,13 @@ object DailyPredictionGenerator {
         // Love and relationships.
         val love = when {
             venus?.isRetrograde == true ->
-                choose(summary, "love_venus_retrograde", listOf(
-                    "Venus is retrograde. Take time to understand relationship expectations. Honest conversations and patience can help resolve old misunderstandings.",
-                    "Venus is retrograde. Review relationship expectations before drawing conclusions. Give important conversations time and avoid bringing old disagreements back unnecessarily.",
-                    "Venus is retrograde. Relationships may benefit from reflection. Understand each other's expectations and communicate without making assumptions."
-                ))
+                choose(summary, "love_venus_retrograde",
+listOf(
+    "Venus is retrograde. Take time to understand relationship expectations. Honest conversations and patience can help resolve old misunderstandings.",
+    "Venus is retrograde. Review relationship expectations carefully. Give important conversations time and avoid bringing old disagreements back unnecessarily.",
+    "Venus is retrograde. Relationships may benefit from reflection. Understand each other's expectations and communicate without making assumptions."
+)
+)
 
             venus?.traditionallyFavorable == true &&
                 moon?.traditionallyFavorable == true ->
