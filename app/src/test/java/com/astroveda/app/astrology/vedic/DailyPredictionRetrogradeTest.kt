@@ -12,7 +12,6 @@ class DailyPredictionRetrogradeTest {
         planetName: String,
         isRetrograde: Boolean
     ): RashiTransitSummary {
-
         return RashiTransitSummary(
             janmaRashiId = 1,
             date = "2027-01-01",
@@ -33,7 +32,6 @@ class DailyPredictionRetrogradeTest {
         classification: TransitClassification,
         isRetrograde: Boolean = false
     ): RashiTransitSummary {
-
         return RashiTransitSummary(
             janmaRashiId = 1,
             date = "2027-01-01",
@@ -87,7 +85,10 @@ class DailyPredictionRetrogradeTest {
         )
 
         assertTrue(
-            prediction.love.contains("Revisit relationship expectations")
+            prediction.love.contains("Venus is retrograde")
+        )
+        assertTrue(
+            prediction.love.contains("relationship expectations")
         )
     }
 
