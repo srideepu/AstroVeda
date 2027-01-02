@@ -9,44 +9,29 @@ import java.util.TimeZone
 
 class PanchangCalculatorTest {
 
-    private fun utcTimestamp(
-        year: Int,
-        month: Int,
-        day: Int,
-        hour: Int
-    ): Long {
-        return Calendar.getInstance(
-            TimeZone.getTimeZone("UTC")
-        ).apply {
-            clear()
-            set(year, month - 1, day, hour, 0, 0)
-        }.timeInMillis
+    private val testDate = Calendar.getInstance(
+        TimeZone.getTimeZone("UTC")
+    ).apply {
+        clear()
+        set(2027, Calendar.JANUARY, 2, 12, 0, 0)
+    }.timeInMillis
+
+    private fun calculate(
+        sunLongitude: Double,
+        moonLongitude: Double
+    ): PanchangResult {
+        return PanchangCalculator.calculateFromLongitudes(
+            utcMillis = testDate,
+            timeZoneId = "Asia/Kolkata",
+            sunLongitude = sunLongitude,
+            moonLongitude = moonLongitude
+        )
     }
 
     @Test
-    fun calculationReturnsValidPanchangDetails() {
-        val result = PanchangCalculator.calculate(
-            utcTimestamp(2027, 1, 2, 12),
-            "Asia/Kolkata"
-        )
+    fun all30TithiPositionsAreCorrect() {
 
-        assertTrue(result.date.isNotBlank())
-        assertTrue(result.vara.isNotBlank())
-        assertTrue(result.tithi.isNotBlank())
-        assertTrue(result.paksha.isNotBlank())
-        assertTrue(result.nakshatra.isNotBlank())
-        assertTrue(result.yoga.isNotBlank())
-        assertTrue(result.karana.isNotBlank())
-    }
-
-    @Test
-    fun tithiAndPakshaAreValid() {
-        val result = PanchangCalculator.calculate(
-            utcTimestamp(2027, 1, 2, 12),
-            "Asia/Kolkata"
-        )
-
-        val validTithis = setOf(
+        val expectedTithis = listOf(
             "Pratipada",
             "Dwitiya",
             "Tritiya",
@@ -62,80 +47,253 @@ class PanchangCalculatorTest {
             "Trayodashi",
             "Chaturdashi",
             "Purnima",
+            "Pratipada",
+            "Dwitiya",
+            "Tritiya",
+            "Chaturthi",
+            "Panchami",
+            "Shashthi",
+            "Saptami",
+            "Ashtami",
+            "Navami",
+            "Dashami",
+            "Ekadashi",
+            "Dwadashi",
+            "Trayodashi",
+            "Chaturdashi",
             "Amavasya"
         )
 
-        assertTrue(result.tithi in validTithis)
+        for (index in 0 until 30) {
+            val moonLongitude = index * 12.0 + 6.0
 
-        assertTrue(
-            result.paksha == "Shukla Paksha" ||
-                result.paksha == "Krishna Paksha"
-        )
+            val result = calculate(
+                sunLongitude = 0.0,
+                moonLongitude = moonLongitude
+            )
+
+            assertEquals(
+                "Incorrect Tithi at position $index",
+                expectedTithis[index],
+                result.tithi
+            )
+
+            val expectedPaksha = if (index < 15) {
+                "Shukla Paksha"
+            } else {
+                "Krishna Paksha"
+            }
+
+            assertEquals(
+                "Incorrect Paksha at position $index",
+                expectedPaksha,
+                result.paksha
+            )
+        }
     }
 
     @Test
-    fun nakshatraPadaIsWithinValidRange() {
-        val result = PanchangCalculator.calculate(
-            utcTimestamp(2027, 1, 2, 12),
-            "Asia/Kolkata"
+    fun all27NakshatrasAreCorrect() {
+
+        val expectedNakshatras = listOf(
+            "Ashwini",
+            "Bharani",
+            "Krittika",
+            "Rohini",
+            "Mrigashira",
+            "Ardra",
+            "Punarvasu",
+            "Pushya",
+            "Ashlesha",
+            "Magha",
+            "Purva Phalguni",
+            "Uttara Phalguni",
+            "Hasta",
+            "Chitra",
+            "Swati",
+            "Vishakha",
+            "Anuradha",
+            "Jyeshtha",
+            "Mula",
+            "Purva Ashadha",
+            "Uttara Ashadha",
+            "Shravana",
+            "Dhanishta",
+            "Shatabhisha",
+            "Purva Bhadrapada",
+            "Uttara Bhadrapada",
+            "Revati"
         )
 
-        assertTrue(result.nakshatra.isNotBlank())
-        assertTrue(result.nakshatraPada in 1..4)
+        val segment = 360.0 / 27.0
+
+        for (index in 0 until 27) {
+            val moonLongitude = (index + 0.5) * segment
+
+            val result = calculate(
+                sunLongitude = 0.0,
+                moonLongitude = moonLongitude
+            )
+
+            assertEquals(
+                "Incorrect Nakshatra at position $index",
+                expectedNakshatras[index],
+                result.nakshatra
+            )
+        }
     }
 
     @Test
-    fun yogaAndKaranaAreValid() {
-        val result = PanchangCalculator.calculate(
-            utcTimestamp(2027, 1, 2, 12),
-            "Asia/Kolkata"
+    fun all108NakshatraPadasAreCorrect() {
+
+        val segment = 360.0 / 27.0
+        val padaSize = segment / 4.0
+
+        for (nakshatraIndex in 0 until 27) {
+            for (pada in 1..4) {
+
+                val moonLongitude =
+                    nakshatraIndex * segment +
+                    (pada - 0.5) * padaSize
+
+                val result = calculate(
+                    sunLongitude = 0.0,
+                    moonLongitude = moonLongitude
+                )
+
+                assertEquals(
+                    "Incorrect Nakshatra index $nakshatraIndex, Pada $pada",
+                    pada,
+                    result.nakshatraPada
+                )
+            }
+        }
+    }
+
+    @Test
+    fun all27YogaPositionsAreCorrect() {
+
+        val expectedYogas = listOf(
+            "Vishkambha",
+            "Priti",
+            "Ayushman",
+            "Saubhagya",
+            "Shobhana",
+            "Atiganda",
+            "Sukarma",
+            "Dhriti",
+            "Shula",
+            "Ganda",
+            "Vriddhi",
+            "Dhruva",
+            "Vyaghata",
+            "Harshana",
+            "Vajra",
+            "Siddhi",
+            "Vyatipata",
+            "Variyana",
+            "Parigha",
+            "Shiva",
+            "Siddha",
+            "Sadhya",
+            "Shubha",
+            "Shukla",
+            "Brahma",
+            "Indra",
+            "Vaidhriti"
         )
 
-        assertTrue(result.yoga.isNotBlank())
+        val segment = 360.0 / 27.0
 
-        val validKaranas = setOf(
+        for (index in 0 until 27) {
+            val sunLongitude = (index + 0.5) * segment
+
+            val result = calculate(
+                sunLongitude = sunLongitude,
+                moonLongitude = 0.0
+            )
+
+            assertEquals(
+                "Incorrect Yoga at position $index",
+                expectedYogas[index],
+                result.yoga
+            )
+        }
+    }
+
+    @Test
+    fun all60KaranaPositionsAreCorrect() {
+
+        val repeatingKaranas = listOf(
             "Bava",
             "Balava",
             "Kaulava",
             "Taitila",
             "Garaja",
             "Vanija",
-            "Vishti",
-            "Kimstughna",
-            "Shakuni",
-            "Chatushpada",
-            "Naga"
+            "Vishti"
         )
 
-        assertTrue(result.karana in validKaranas)
+        val expectedKaranas = mutableListOf<String>()
+
+        expectedKaranas.add("Kimstughna")
+
+        repeat(8) {
+            expectedKaranas.addAll(repeatingKaranas)
+        }
+
+        expectedKaranas.add("Shakuni")
+        expectedKaranas.add("Chatushpada")
+        expectedKaranas.add("Naga")
+
+        assertEquals(60, expectedKaranas.size)
+
+        for (index in 0 until 60) {
+            val moonLongitude = index * 6.0 + 3.0
+
+            val result = calculate(
+                sunLongitude = 0.0,
+                moonLongitude = moonLongitude
+            )
+
+            assertEquals(
+                "Incorrect Karana at position $index",
+                expectedKaranas[index],
+                result.karana
+            )
+        }
     }
 
     @Test
-    fun weekdayUsesSelectedTimezone() {
-        val timestamp = utcTimestamp(2027, 1, 2, 2)
+    fun longitudeValuesAreNormalized() {
 
-        val indiaResult = PanchangCalculator.calculate(
-            timestamp,
-            "Asia/Kolkata"
+        val result = calculate(
+            sunLongitude = 370.0,
+            moonLongitude = 380.0
         )
 
-        val americaResult = PanchangCalculator.calculate(
-            timestamp,
-            "America/Los_Angeles"
-        )
-
-        assertEquals("Shanivara", indiaResult.vara)
-        assertEquals("Shukravara", americaResult.vara)
-
-        assertEquals("2027-01-02", indiaResult.date)
-        assertEquals("2027-01-01", americaResult.date)
+        assertEquals(10.0, result.sunLongitude, 0.000001)
+        assertEquals(20.0, result.moonLongitude, 0.000001)
     }
 
     @Test
-    fun longitudesAreWithinValidRange() {
-        val result = PanchangCalculator.calculate(
-            utcTimestamp(2027, 1, 2, 12),
-            "Asia/Kolkata"
+    fun calculatedDateAndWeekdayAreCorrect() {
+
+        val result = calculate(
+            sunLongitude = 100.0,
+            moonLongitude = 150.0
+        )
+
+        assertEquals("2027-01-02", result.date)
+        assertEquals("Shanivara", result.vara)
+    }
+
+    @Test
+    fun allCalculatedLongitudesRemainInValidRange() {
+
+        val result = calculate(
+            sunLongitude = 725.0,
+            moonLongitude = -20.0
         )
 
         assertTrue(result.sunLongitude >= 0.0)
@@ -145,28 +303,23 @@ class PanchangCalculatorTest {
         assertTrue(result.moonLongitude < 360.0)
     }
 
-    @Test
-    fun calculationIsDeterministic() {
-        val timestamp = utcTimestamp(2027, 1, 2, 12)
+    @Test(expected = IllegalArgumentException::class)
+    fun infiniteSunLongitudeIsRejected() {
 
-        val first = PanchangCalculator.calculate(
-            timestamp,
-            "Asia/Kolkata"
+        calculate(
+            sunLongitude = Double.POSITIVE_INFINITY,
+            moonLongitude = 100.0
         )
-
-        val second = PanchangCalculator.calculate(
-            timestamp,
-            "Asia/Kolkata"
-        )
-
-        assertEquals(first, second)
     }
 
     @Test(expected = IllegalArgumentException::class)
     fun invalidTimezoneIsRejected() {
-        PanchangCalculator.calculate(
-            utcTimestamp(2027, 1, 2, 12),
-            "Invalid/Timezone"
+
+        PanchangCalculator.calculateFromLongitudes(
+            utcMillis = testDate,
+            timeZoneId = "Invalid/Timezone",
+            sunLongitude = 100.0,
+            moonLongitude = 150.0
         )
     }
 }
