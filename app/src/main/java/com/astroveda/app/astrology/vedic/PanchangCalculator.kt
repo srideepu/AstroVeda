@@ -122,13 +122,6 @@ object PanchangCalculator {
         "Naga"
     )
 
-    /**
-     * Calculates Panchang at the supplied UTC timestamp.
-     *
-     * The timestamp should represent the desired local
-     * Panchang observation time, preferably local sunrise
-     * when generating a daily Panchang.
-     */
     fun calculate(
         utcMillis: Long,
         timeZoneId: String
@@ -139,7 +132,6 @@ object PanchangCalculator {
         }
 
         val timeZone = TimeZone.getTimeZone(timeZoneId)
-
         val positions = EphemerisEngine.calculateAll(utcMillis)
 
         val sun = positions.firstOrNull { it.name == "Sun" }
@@ -165,7 +157,11 @@ object PanchangCalculator {
             "Krishna Paksha"
         }
 
-        val tithiName = tithiNames[tithiIndex % 15]
+        val tithiName = when (tithiIndex) {
+            14 -> "Purnima"
+            29 -> "Amavasya"
+            else -> tithiNames[tithiIndex % 15]
+        }
 
         val nakshatraPosition =
             moonLongitude / DEGREES_PER_NAKSHATRA
@@ -232,7 +228,6 @@ object PanchangCalculator {
     }
 
     private fun getKaranaName(index: Int): String {
-
         return when (index) {
             0 -> fixedKaranas[0]
 
