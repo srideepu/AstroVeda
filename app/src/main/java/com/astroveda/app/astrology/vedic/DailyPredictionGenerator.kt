@@ -67,7 +67,7 @@ object DailyPredictionGenerator {
 
         val influences = summary.influences
 
-        // Weighted planetary score — existing rating logic preserved.
+        // Planetary rating calculation.
         val totalWeight = influences.sumOf {
             planetWeights[it.planetName] ?: 1.0
         }
@@ -124,7 +124,7 @@ object DailyPredictionGenerator {
                 " Retrograde planets (${retrogradeNames.joinToString(", ")}) suggest reviewing ongoing matters, checking details and allowing extra time before important decisions."
         }
 
-        // Overall daily guidance.
+        // Overall guidance.
         val baseOverall = when (rating) {
             5 -> choose(summary, "overall_5", listOf(
                 "The planetary indications are strongly supportive today. Take initiative, make constructive decisions and use your energy to move important plans forward.",
@@ -201,13 +201,11 @@ object DailyPredictionGenerator {
         // Love and relationships.
         val love = when {
             venus?.isRetrograde == true ->
-                choose(summary, "love_venus_retrograde",
-listOf(
-    "Venus is retrograde. Take time to understand relationship expectations. Honest conversations and patience can help resolve old misunderstandings.",
-    "Venus is retrograde. Review relationship expectations carefully. Give important conversations time and avoid bringing old disagreements back unnecessarily.",
-    "Venus is retrograde. Relationships may benefit from reflection. Understand each other's expectations and communicate without making assumptions."
-)
-)
+                choose(summary, "love_venus_retrograde", listOf(
+                    "Venus is retrograde. Take time to understand relationship expectations. Honest conversations and patience can help resolve old misunderstandings.",
+                    "Venus is retrograde. Review relationship expectations carefully. Give important conversations time and avoid bringing old disagreements back unnecessarily.",
+                    "Venus is retrograde. Understand relationship expectations through honest communication, patience and thoughtful reflection."
+                ))
 
             venus?.traditionallyFavorable == true &&
                 moon?.traditionallyFavorable == true ->
@@ -285,7 +283,7 @@ listOf(
                 ))
         }
 
-        // Money and financial matters.
+        // Financial matters.
         val finance = when {
             jupiter?.isRetrograde == true ->
                 choose(summary, "finance_jupiter_retrograde", listOf(
