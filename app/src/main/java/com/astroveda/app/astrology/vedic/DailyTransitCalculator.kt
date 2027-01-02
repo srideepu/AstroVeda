@@ -23,15 +23,8 @@ data class DailyTransitResult(
 object DailyTransitCalculator {
 
     private val grahaOrder = listOf(
-        "Sun",
-        "Moon",
-        "Mars",
-        "Mercury",
-        "Jupiter",
-        "Venus",
-        "Saturn",
-        "Rahu",
-        "Ketu"
+        "Sun", "Moon", "Mars", "Mercury", "Jupiter",
+        "Venus", "Saturn", "Rahu", "Ketu"
     )
 
     private val utcTimeZone = TimeZone.getTimeZone("UTC")
@@ -40,10 +33,6 @@ object DailyTransitCalculator {
 
     private const val MAX_CACHE_DAYS = 7
 
-    /**
-     * Returns cached planetary positions when available.
-     * Otherwise calculates and stores positions for that UTC day.
-     */
     @Synchronized
     fun calculate(
         utcMillis: Long = System.currentTimeMillis()
@@ -78,11 +67,12 @@ object DailyTransitCalculator {
         val planetaryPositions =
             EphemerisEngine.calculateAll(calculationTime)
 
+        val positionsByName =
+            planetaryPositions.associateBy { it.name }
+
         val julianDayTt =
             2451545.0 +
-                Time.fromMillisecondsSince1970(
-                    calculationTime
-                ).tt
+                Time.fromMillisecondsSince1970(calculationTime).tt
 
         val nodes =
             LunarNodeCalculator.calculate(julianDayTt)
@@ -93,11 +83,8 @@ object DailyTransitCalculator {
             }
             .toMutableMap()
 
-        longitudes["Rahu"] =
-            nodes.rahuSiderealLongitude
-
-        longitudes["Ketu"] =
-            nodes.ketuSiderealLongitude
+        longitudes["Rahu"] = nodes.rahuSiderealLongitude
+        longitudes["Ketu"] = nodes.ketuSiderealLongitude
 
         val grahas = grahaOrder.map { name ->
 
@@ -105,6 +92,8 @@ object DailyTransitCalculator {
                 ?: error("Missing planetary position: $name")
 
             val normalizedLongitude = normalize(longitude)
+
+            val planetaryPosition = positionsByName[name]
 
             GrahaPosition(
                 name = name,
@@ -114,7 +103,11 @@ object DailyTransitCalculator {
                 ),
                 nakshatra = NakshatraCalculator.calculate(
                     normalizedLongitude
-                )
+                ),
+                dailyMotionDegrees =
+                    planetaryPosition?.dailyMotionDegrees ?: 0.0,
+                isRetrograde =
+                    planetaryPosition?.isRetrograde ?: false
             )
         }
 
