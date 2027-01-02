@@ -79,7 +79,6 @@ object DailyPredictionGenerator {
             0.0
         }
 
-        // Convert the score from -1..1 into 0..1.
         val balance = ((normalizedScore + 1.0) / 2.0)
             .coerceIn(0.0, 1.0)
 
@@ -101,105 +100,116 @@ object DailyPredictionGenerator {
 
         val retrogradeNote = when {
             retrogradeNames.isEmpty() -> ""
+
             else ->
-                " Retrograde ${retrogradeNames.joinToString(", ")} suggest reviewing ongoing matters and allowing extra time for important decisions."
+                " Retrograde planets (${retrogradeNames.joinToString(", ")}) indicate a useful time to review ongoing matters, check details and avoid unnecessary haste."
         }
 
+        // Overall daily guidance
         val overall = when (rating) {
             5 ->
-                "The planetary transit picture is broadly supportive today. Take constructive initiatives while maintaining balance and good judgement.$retrogradeNote"
+                "The planetary indications are strongly supportive today. This is a good time to take initiative, pursue important goals and make constructive progress.$retrogradeNote"
 
             4 ->
-                "Today's transits offer encouraging possibilities. Consistent effort and thoughtful decisions can help you make progress.$retrogradeNote"
+                "Today's planetary indications are encouraging. Steady effort, clear communication and thoughtful decisions can help you make the most of available opportunities.$retrogradeNote"
 
             3 ->
-                "The planetary influences appear mixed. Prioritise important responsibilities and approach changing situations calmly.$retrogradeNote"
+                "Today's planetary influences are mixed. Some matters may move smoothly while others need attention. Stay organised, remain flexible and handle priorities calmly.$retrogradeNote"
 
             2 ->
-                "Some areas may require additional patience. Avoid unnecessary risks and give important decisions sufficient consideration.$retrogradeNote"
+                "A little extra patience may be helpful today. Focus on practical responsibilities, review important decisions and avoid taking unnecessary risks.$retrogradeNote"
 
             else ->
-                "Today is better suited to reflection, preparation and careful planning. Avoid rushing into commitments.$retrogradeNote"
+                "Keep today simple and organised. Give yourself time to think, complete pending responsibilities and prepare carefully before taking major decisions.$retrogradeNote"
         }
 
+        // Love and relationships
         val love = when {
             venus?.isRetrograde == true ->
-                "Venus is retrograde. Revisit relationship expectations, communicate openly and avoid rushing emotional decisions."
+                "Venus is retrograde. Take time to understand relationship expectations. Honest conversations and patience can help resolve old misunderstandings."
 
             venus?.traditionallyFavorable == true &&
                 moon?.traditionallyFavorable == true ->
-                "Venus and Moon transit indicators are supportive. Make time for affection, understanding and meaningful conversations."
+                "Venus and Moon transit indications are supportive. Enjoy meaningful conversations, express affection and make time for someone special."
 
             venus?.traditionallyFavorable == true ->
-                "Relationships can benefit from kindness and thoughtful gestures. Express your feelings with clarity."
+                "A thoughtful approach can bring warmth to relationships. Express your feelings clearly and appreciate the people who matter to you."
 
             moon?.traditionallyFavorable == true ->
-                "Emotional understanding can help strengthen relationships. Listen patiently and avoid assumptions."
+                "Emotional understanding can strengthen personal connections. Listen with care and give loved ones the attention they deserve."
 
             else ->
-                "Give personal relationships extra patience. Avoid allowing temporary misunderstandings to affect close bonds."
+                "Give relationships time and understanding today. Avoid jumping to conclusions and try to resolve small differences through calm conversation."
         }
 
+        // Career and professional life
         val career = when {
             mercury?.isRetrograde == true ->
-                "Mercury is retrograde. Double-check messages, documents, schedules and agreements. Review existing plans before making important commitments."
+                "Mercury is retrograde. Double-check emails, documents, schedules and agreements. Reviewing existing plans may be more useful than rushing into new commitments."
 
             mars?.isRetrograde == true ->
-                "Mars is retrograde. Review work strategies and manage disagreements calmly. Avoid acting out of frustration."
+                "Mars is retrograde. Review your work strategy and handle workplace disagreements calmly. Channel your energy into completing pending tasks."
 
             saturn?.isRetrograde == true ->
-                "Saturn is retrograde. Revisit pending responsibilities and unfinished work. Consistency and patience remain important."
+                "Saturn is retrograde. Revisit unfinished responsibilities and long-pending work. Consistency, discipline and patience can help you make steady progress."
 
             sun?.traditionallyFavorable == true &&
                 saturn?.traditionallyFavorable == true ->
-                "Sun and Saturn transit indicators support disciplined effort and responsibility. Organise priorities and work steadily."
+                "Sun and Saturn transit indications support responsibility and disciplined effort. Take ownership of your work and organise your priorities."
 
             mercury?.traditionallyFavorable == true ->
-                "Mercury's transit indicator supports communication, planning and learning. Check important details before commitments."
+                "Mercury's transit indication supports communication, planning and learning. Use your ideas constructively and verify important details."
 
             else ->
-                "Focus on pending responsibilities and avoid unnecessary disagreements. A systematic approach can help."
+                "Concentrate on your current responsibilities. Avoid unnecessary workplace disagreements and follow a clear, practical approach to your tasks."
         }
 
+        // Money and financial matters
         val finance = when {
             jupiter?.isRetrograde == true ->
-                "Jupiter is retrograde. Review long-term financial plans, savings and previous commitments. Avoid assuming that an opportunity guarantees profit."
+                "Jupiter is retrograde. Review savings, long-term plans and existing financial commitments. Consider the details carefully before making major financial decisions."
 
             mercury?.isRetrograde == true ->
-                "Mercury is retrograde. Carefully verify payment details, calculations, contracts and financial documents before proceeding."
+                "Mercury is retrograde. Verify payment details, calculations, contracts and financial documents. Avoid acting on incomplete information."
 
             jupiter?.traditionallyFavorable == true &&
                 mercury?.traditionallyFavorable == true ->
-                "Jupiter and Mercury transit indicators support reviewing financial plans. Compare options carefully before commitments."
+                "Jupiter and Mercury transit indications support thoughtful financial planning. Compare available options and focus on long-term stability."
 
             jupiter?.traditionallyFavorable == true ->
-                "Give attention to long-term financial stability. Review savings and avoid assuming that opportunities guarantee profit."
+                "Give attention to savings and future financial goals. A measured approach to spending can help strengthen financial stability."
 
             else ->
-                "Maintain spending discipline and review financial obligations. Avoid speculative decisions and unclear agreements."
+                "Keep spending under control and review your regular financial obligations. Be careful with speculative decisions and unclear financial agreements."
         }
 
+        // Health and wellbeing
         val health = when {
             moon?.traditionallyFavorable == true &&
                 sun?.traditionallyFavorable == true ->
-                "Maintain a balanced routine. Regular meals, adequate hydration, rest and moderate activity can support wellbeing."
+                "A balanced routine can support your general wellbeing. Make time for regular meals, hydration, adequate rest and moderate physical activity."
+
+            moon?.traditionallyFavorable == true ->
+                "Pay attention to your emotional wellbeing and daily routine. Take short breaks, stay hydrated and make enough time for rest."
 
             else ->
-                "Avoid overexertion and give sufficient attention to rest. Maintain a consistent daily routine."
+                "Avoid overexertion and maintain a consistent routine. Adequate sleep, regular meals and time to relax can help you feel more balanced."
         }
 
+        // Family and home
         val family = when {
             venus?.isRetrograde == true ||
                 mercury?.isRetrograde == true ->
-                "Revisit unresolved family conversations with patience. Clear communication and understanding can help avoid misunderstandings."
+                "Old family matters or unfinished conversations may need attention. Speak openly, listen patiently and avoid unnecessary misunderstandings."
 
             moon?.traditionallyFavorable == true ->
-                "A supportive Moon transit indicator encourages family connection. Share responsibilities and make time for loved ones."
+                "The Moon's transit indication supports family connection. Spend quality time with loved ones and share responsibilities at home."
 
             else ->
-                "Be considerate during family discussions. Patient listening can help maintain harmony at home."
+                "A considerate attitude can maintain harmony at home. Give family members time to express themselves and handle discussions with patience."
         }
 
+        // Existing deterministic lucky values
         val luckyNumber =
             ((summary.janmaRashiId * 3 + rating * 2) % 9) + 1
 
