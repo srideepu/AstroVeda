@@ -83,6 +83,10 @@ private fun AstroVedaApp() {
         mutableStateOf<Rashi?>(null)
     }
 
+    var selectedHoroscopeDayOffset by remember {
+        mutableIntStateOf(0)
+    }
+
     var birthProfile by remember {
         mutableStateOf<CompleteBirthProfileResult?>(null)
     }
@@ -143,6 +147,7 @@ private fun AstroVedaApp() {
                             onClick = {
                                 selectedTab = index
                                 selectedFeature = null
+                                selectedHoroscopeDayOffset = 0
                             },
                             icon = {
                                 Icon(icon, contentDescription = label)
@@ -165,6 +170,7 @@ private fun AstroVedaApp() {
                         selectedRashiId = null,
                         onRashiSelected = { rashi ->
                             selectedRashi = rashi
+                            selectedHoroscopeDayOffset = 0
                         }
                     )
                 }
@@ -175,11 +181,17 @@ private fun AstroVedaApp() {
                     HoroscopeDetailScreen(
                         rashi = selectedRashi!!,
                         horoscope = HoroscopeContentProvider.getHoroscope(
-                            selectedRashi!!.id
+                            selectedRashi!!.id,
+                            selectedHoroscopeDayOffset
                         ),
                         modifier = Modifier.padding(padding),
                         onBack = {
                             selectedRashi = null
+                            selectedHoroscopeDayOffset = 0
+                        },
+                        dayOffset = selectedHoroscopeDayOffset,
+                        onDayOffsetChange = { newOffset ->
+                            selectedHoroscopeDayOffset = newOffset
                         }
                     )
                 }
@@ -202,6 +214,7 @@ private fun AstroVedaApp() {
 
                             if (title == "Daily Horoscope") {
                                 selectedRashi = null
+                                selectedHoroscopeDayOffset = 0
                             }
                         },
                         onPersonalizeClick = {
