@@ -20,10 +20,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -43,30 +39,81 @@ import com.astroveda.app.ui.theme.White
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
+import java.util.TimeZone
 
 @Composable
 fun HoroscopeDetailScreen(
     rashi: Rashi,
     horoscope: DailyHoroscope? = null,
     modifier: Modifier = Modifier,
-    onBack: () -> Unit = {}
+    onBack: () -> Unit = {},
+    dayOffset: Int = 0,
+    onDayOffsetChange: (Int) -> Unit = {}
 ) {
-    var dayOffset by remember { mutableIntStateOf(0) }
     val context = LocalContext.current
 
-    val calendar = Calendar.getInstance()
+    val calendar = Calendar.getInstance(
+        TimeZone.getTimeZone("Asia/Kolkata"),
+        Locale.getDefault()
+    )
     calendar.add(Calendar.DAY_OF_YEAR, dayOffset)
 
     val dateText = SimpleDateFormat(
         "EEEE, dd MMMM yyyy",
         Locale.getDefault()
-    ).format(calendar.time)
+    ).apply {
+        timeZone = TimeZone.getTimeZone("Asia/Kolkata")
+    }.format(calendar.time)
 
     val dayLabel = when (dayOffset) {
         -1 -> "Yesterday"
         0 -> "Today"
         1 -> "Tomorrow"
         else -> dateText
+    }
+
+    val shareText = if (horoscope != null) {
+        """
+            AstroVeda - Daily Horoscope
+
+            Rashi: ${rashi.name} (${rashi.englishName})
+            Date: $dateText
+
+            OVERALL
+            ${horoscope.overview}
+
+            LOVE & RELATIONSHIPS
+            ${horoscope.love}
+
+            CAREER & BUSINESS
+            ${horoscope.career}
+
+            FINANCE
+            ${horoscope.finance}
+
+            HEALTH
+            ${horoscope.health}
+
+            FAMILY
+            ${horoscope.family}
+
+            LUCKY DETAILS
+            Lucky Number: ${horoscope.luckyNumber}
+            Lucky Colour: ${horoscope.luckyColour}
+            Lucky Time: ${horoscope.luckyTime}
+            Rating: ${horoscope.rating}/5
+
+            Explore your Vedic astrology journey with AstroVeda.
+        """.trimIndent()
+    } else {
+        """
+            AstroVeda - Daily Horoscope
+
+            Rashi: ${rashi.name} (${rashi.englishName})
+            Date: $dateText
+
+            Explore your Vedic astrology journey with AstroVeda.
+        """.trimIndent()
     }
 
     Column(
@@ -94,15 +141,6 @@ fun HoroscopeDetailScreen(
 
             Button(
                 onClick = {
-                    val shareText = """
-                        AstroVeda - Daily Horoscope
-
-                        Rashi: ${rashi.name} (${rashi.englishName})
-                        Date: $dateText
-
-                        Explore your Vedic astrology journey with AstroVeda.
-                    """.trimIndent()
-
                     val intent = Intent(Intent.ACTION_SEND).apply {
                         type = "text/plain"
                         putExtra(Intent.EXTRA_TEXT, shareText)
@@ -128,7 +166,6 @@ fun HoroscopeDetailScreen(
             fontWeight = FontWeight.Bold
         )
 
-        // Selected Rashi
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
@@ -166,7 +203,6 @@ fun HoroscopeDetailScreen(
             }
         }
 
-        // Date navigation
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(18.dp),
@@ -201,7 +237,9 @@ fun HoroscopeDetailScreen(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Button(
-                        onClick = { dayOffset-- },
+                        onClick = {
+                            onDayOffsetChange(dayOffset - 1)
+                        },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Tint,
                             contentColor = DeepOrange
@@ -211,7 +249,9 @@ fun HoroscopeDetailScreen(
                     }
 
                     Button(
-                        onClick = { dayOffset = 0 },
+                        onClick = {
+                            onDayOffsetChange(0)
+                        },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Sunrise,
                             contentColor = Ink
@@ -221,7 +261,9 @@ fun HoroscopeDetailScreen(
                     }
 
                     Button(
-                        onClick = { dayOffset++ },
+                        onClick = {
+                            onDayOffsetChange(dayOffset + 1)
+                        },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Tint,
                             contentColor = DeepOrange
