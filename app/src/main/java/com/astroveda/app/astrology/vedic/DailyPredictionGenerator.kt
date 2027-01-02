@@ -28,6 +28,8 @@ object DailyPredictionGenerator {
         "Ketu" to 0.7
     )
 
+    private const val RETROGRADE_ADJUSTMENT = 0.08
+
     fun generate(
         summary: RashiTransitSummary
     ): DailyPrediction {
@@ -39,26 +41,37 @@ object DailyPredictionGenerator {
         val jupiter = summary.influenceOf("Jupiter")
         val venus = summary.influenceOf("Venus")
         val saturn = summary.influenceOf("Saturn")
-        val rahu = summary.influenceOf("Rahu")
-        val ketu = summary.influenceOf("Ketu")
 
-        val influences = listOfNotNull(
-            sun, moon, mars, mercury, jupiter,
-            venus, saturn, rahu, ketu
-        )
+        val influences = summary.influences
 
         val totalWeight = influences.sumOf {
             planetWeights[it.planetName] ?: 1.0
         }
 
-        val favorableWeight = influences
-            .filter { it.traditionallyFavorable }
-            .sumOf {
-                planetWeights[it.planetName] ?: 1.0
-            }
+        val adjustedFavorableWeight = influences.sumOf { influence ->
+
+            val weight =
+                planetWeights[influence.planetName] ?: 1.0
+
+            val retrogradeAdjustment =
+                if (influence.isRetrograde) {
+                    RETROGRADE_ADJUSTMENT
+                } else {
+                    0.0
+                }
+
+            val favorableValue =
+                if (influence.traditionallyFavorable) {
+                    1.0 - retrogradeAdjustment
+                } else {
+                    0.0
+                }
+
+            weight * favorableValue
+        }
 
         val balance = if (totalWeight > 0) {
-            favorableWeight / totalWeight
+            adjustedFavorableWeight / totalWeight
         } else {
             0.5
         }
@@ -69,7 +82,7 @@ object DailyPredictionGenerator {
             balance >= 0.45 -> 3
             balance >= 0.30 -> 2
             else -> 1
-        }
+        }.coerceIn(1, 5)
 
         val retrogradePlanets = influences.filter {
             it.isRetrograde
@@ -81,15 +94,25 @@ object DailyPredictionGenerator {
 
         val retrogradeNote = when {
             retrogradeNames.isEmpty() -> ""
-            else -> " Retrograde ${retrogradeNames.joinToString(", ")} suggest reviewing ongoing matters and allowing extra time for important decisions."
+            else ->
+                " Retrograde ${retrogradeNames.joinToString(", ")} suggest reviewing ongoing matters and allowing extra time for important decisions."
         }
 
         val overall = when (rating) {
-            5 -> "The planetary transit picture is broadly supportive today. Take constructive initiatives while maintaining balance and good judgement.$retrogradeNote"
-            4 -> "Today's transits offer encouraging possibilities. Consistent effort and thoughtful decisions can help you make progress.$retrogradeNote"
-            3 -> "The planetary influences appear mixed. Prioritise important responsibilities and approach changing situations calmly.$retrogradeNote"
-            2 -> "Some areas may require additional patience. Avoid unnecessary risks and give important decisions sufficient consideration.$retrogradeNote"
-            else -> "Today is better suited to reflection, preparation and careful planning. Avoid rushing into commitments.$retrogradeNote"
+            5 ->
+                "The planetary transit picture is broadly supportive today. Take constructive initiatives while maintaining balance and good judgement.$retrogradeNote"
+
+            4 ->
+                "Today's transits offer encouraging possibilities. Consistent effort and thoughtful decisions can help you make progress.$retrogradeNote"
+
+            3 ->
+                "The planetary influences appear mixed. Prioritise important responsibilities and approach changing situations calmly.$retrogradeNote"
+
+            2 ->
+                "Some areas may require additional patience. Avoid unnecessary risks and give important decisions sufficient consideration.$retrogradeNote"
+
+            else ->
+                "Today is better suited to reflection, preparation and careful planning. Avoid rushing into commitments.$retrogradeNote"
         }
 
         val love = when {
@@ -150,9 +173,6 @@ object DailyPredictionGenerator {
         }
 
         val health = when {
-            moon?.isRetrograde == true ->
-                "Review your daily routine and give yourself enough time for rest. Maintain regular meals, hydration and moderate activity."
-
             moon?.traditionallyFavorable == true &&
                 sun?.traditionallyFavorable == true ->
                 "Maintain a balanced routine. Regular meals, adequate hydration, rest and moderate activity can support wellbeing."
