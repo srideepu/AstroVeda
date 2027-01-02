@@ -68,9 +68,7 @@ object DailyPredictionGenerator {
                     1.0
                 }
 
-            weight *
-                classificationScore *
-                retrogradeMultiplier
+            weight * classificationScore * retrogradeMultiplier
         }
 
         val normalizedScore = if (totalWeight > 0) {
@@ -106,7 +104,7 @@ object DailyPredictionGenerator {
         }
 
         // Overall daily guidance
-        val overall = when (rating) {
+        val baseOverall = when (rating) {
             5 ->
                 "The planetary indications are strongly supportive today. This is a good time to take initiative, pursue important goals and make constructive progress.$retrogradeNote"
 
@@ -122,6 +120,35 @@ object DailyPredictionGenerator {
             else ->
                 "Keep today simple and organised. Give yourself time to think, complete pending responsibilities and prepare carefully before taking major decisions.$retrogradeNote"
         }
+
+        // Daily Moon Nakshatra and Pada guidance
+        val moonNakshatraGuidance = when {
+            summary.moonNakshatra.isBlank() ->
+                "Follow a balanced routine and approach the day with awareness."
+
+            summary.moonPada !in 1..4 ->
+                "The Moon is transiting ${summary.moonNakshatra}. Pay attention to your priorities and maintain a balanced approach."
+
+            else -> {
+                val padaGuidance = when (summary.moonPada) {
+                    1 ->
+                        "Focus on initiative, fresh ideas and taking constructive first steps."
+
+                    2 ->
+                        "Focus on stability, practical decisions and strengthening what you have already started."
+
+                    3 ->
+                        "Focus on communication, learning and exchanging ideas with others."
+
+                    else ->
+                        "Focus on reflection, emotional balance and bringing unfinished matters to completion."
+                }
+
+                "The Moon is transiting ${summary.moonNakshatra}, Pada ${summary.moonPada}. $padaGuidance"
+            }
+        }
+
+        val overall = "$baseOverall $moonNakshatraGuidance"
 
         // Love and relationships
         val love = when {
